@@ -552,7 +552,7 @@
   <!-- Page 5 Content -->
   <div>
 
-    <h3 class="space-top" align="left" style="margin-left: 20px;"> <span  style="background-color: #0A66C2; color: white; font-size: 17px;"><u>6. COMMERCIAL OFFER :</u></span></h3>
+    <h3 class="space-top" align="left" style="margin-left: 20px;"> <span  style="background-color: #0A66C2; color: white; font-size: 17px;"><u>6. {% if show_subsidy or quotation.consumer_type == 'Residential' %}RESIDENTIAL OFFER{% else %}COMMERCIAL OFFER{% endif %} :</u></span></h3>
 <!--    <h3 class="section-heading">6. COMMERCIAL OFFER : -</h3>-->
     <div style="margin-left: 20px; margin-right: 20px;">A. Project cost breakdown:</div>
     <table style="font-size: 14px; padding-bottom: 0px; padding-top: 20px; margin-left: 10px;"  align="center">
@@ -617,6 +617,11 @@
         </td>
       </tr>
     </table>
+    {% if show_subsidy or quotation.consumer_type == 'Residential' %}
+    <div style="text-align: left; margin: 10px 20px 0 10px; padding: 4px 6px; background-color: yellow; font-size: 12px; page-break-inside: avoid;">
+      <b>Note-</b>{% if quotation_master.subsidy_notes %}{{ quotation_master.subsidy_notes }}{% else %}Exact subsidy depends on your electricity load approval. Maximum up to ₹ 78,000 is available. Final eligible subsidy shall be decided by MNRE / DISCOM after approval.{% endif %}
+    </div>
+    {% endif %}
     <h4 style="margin-top: 15px;">B. Payment terms: -</h4>
     <ul style="line-height: 1.8; padding-left: 30px;">
       <li><strong>30 &#37;</strong> with Purchase Order (P0) & Advance.</li>
@@ -726,6 +731,18 @@
         <td class="center">{{ quotation.final_amount|indian_format_with_decimals }}</td>
         <td class="center">RS./SYSTEM</td>
       </tr>
+      {% if show_subsidy or quotation.consumer_type == 'Residential' %}
+      <tr>
+        <td>SUBSIDY</td>
+        <td class="center">{{ subsidy_amount|indian_format }}</td>
+        <td class="center">RS</td>
+      </tr>
+      <tr>
+        <td>TOTAL AMOUNT AFTER SUBSIDY</td>
+        <td class="center">{{ after_subsidy_amount|indian_format_with_decimals }}</td>
+        <td class="center">RS./SYSTEM</td>
+      </tr>
+      {% endif %}
       <tr>
         <td class="bold">ESTIMATED PAYBACK PERIOD</td>
         <td class="center bold">{{ payback_period }}</td>
