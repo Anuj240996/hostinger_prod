@@ -25,8 +25,34 @@ logger = logging.getLogger(__name__)
 CP_PERMISSIONS_PATH = "/user/control-panel/permissions/"
 
 from transactions.models import Vendor
+from customer.models import Customer
 
 from .cp_presets import OPERATIONS_ORDER, PRESETS, preset_by_key, preset_checkbox_state
+
+# Spam / non-consumer auth users that must never appear in Control Panel Customers.
+CP_CUSTOMER_LIST_EXCLUDED_USER_IDS = frozenset(
+    {
+        295,
+        563,
+        572,
+        574,
+        578,
+        581,
+        582,
+        584,
+        587,
+        588,
+        590,
+        594,
+        598,
+        608,
+        613,
+        616,
+        617,
+        621,
+        637,
+    }
+)
 
 # Permissions Manager v3: omitted from the "Modules & operations" table (POST must not overwrite these).
 CP_PM_TABLE_HIDDEN_MODULE_NAMES = frozenset({"product", "lead", "quotation"})
@@ -107,12 +133,26 @@ def control_panel_home(request):
     # Get all users (employees, customers)
     # Filter users based on their profile or groups
     users = User.objects.filter(is_active=True).select_related('profile').order_by('username')
-    
+
+    # Real consumers = login users linked to a Customer row (not every non-staff account).
+    linked_customer_user_ids = set(
+        Customer.objects.exclude(new_customer_id__isnull=True).values_list(
+            "new_customer_id", flat=True
+        )
+    )
+    vendor_user_ids = set(VendorAccount.objects.values_list("user_id", flat=True))
+    cust_id_by_user = {
+        row["new_customer_id"]: row["Cust_id"]
+        for row in Customer.objects.exclude(new_customer_id__isnull=True)
+        .order_by("Cust_id")
+        .values("new_customer_id", "Cust_id")
+    }
+
     # Categorize users
     employees = []
     vendor_rows = []
     customers = []
-    
+
     for user in users:
         # Associates are listed only under the Vendors tab, not Employees.
         dept = ""
@@ -120,11 +160,25 @@ def control_panel_home(request):
             dept = (user.profile.department or "").strip()
         if dept == "Associate":
             continue
-        # Employees = all active staff except Associates; Customers = non-staff.
         if user.is_staff:
             employees.append(user)
-        else:
+            continue
+        # Customers tab: only linked consumers; drop vendors + known junk accounts.
+        if (
+            user.id in linked_customer_user_ids
+            and user.id not in vendor_user_ids
+            and user.id not in CP_CUSTOMER_LIST_EXCLUDED_USER_IDS
+        ):
+            user.cp_cust_id = cust_id_by_user.get(user.id)
             customers.append(user)
+
+    customers.sort(
+        key=lambda u: (
+            u.cp_cust_id is None,
+            u.cp_cust_id if u.cp_cust_id is not None else 0,
+            u.id,
+        )
+    )
     
     # Load vendors from the Vendor table and show linkage to a login user
     # NOTE: Some DBs have legacy boolean columns stored as BIT/VARYING.
@@ -311,10 +365,21 @@ def _control_panel_permissions_impl(request):
         .select_related("profile")
         .order_by("username")
     )
+    linked_customer_user_ids = set(
+        Customer.objects.exclude(new_customer_id__isnull=True).values_list(
+            "new_customer_id", flat=True
+        )
+    )
     customer_users = (
-        User.objects.filter(is_active=True, is_staff=False, vendor_account__isnull=True)
+        User.objects.filter(
+            is_active=True,
+            is_staff=False,
+            vendor_account__isnull=True,
+            id__in=linked_customer_user_ids,
+        )
+        .exclude(id__in=CP_CUSTOMER_LIST_EXCLUDED_USER_IDS)
         .select_related("profile")
-        .order_by("username")
+        .order_by("id")
     )
     vendor_accounts_qs = (
         VendorAccount.objects.select_related("vendor", "user", "user__profile")

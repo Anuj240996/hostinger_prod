@@ -286,7 +286,8 @@
                                 <table class="table table-hover table-striped cp-filter-table" id="cpCustomersTable">
                                     <thead class="table-dark">
                                         <tr>
-                                            <th>ID</th>
+                                            <th>Cust ID</th>
+                                            <th>User ID</th>
                                             <th>Username</th>
                                             <th>Full Name</th>
                                             <th>Email</th>
@@ -295,7 +296,8 @@
                                     </thead>
                                     <tbody>
                                         {% for user in customers %}
-                                        <tr class="cp-home-row" data-search="{{ user.username }} {{ user.first_name }} {{ user.last_name }} {{ user.email }}">
+                                        <tr class="cp-home-row" data-search="{{ user.cp_cust_id }} {{ user.id }} {{ user.username }} {{ user.first_name }} {{ user.last_name }} {{ user.email }}">
+                                            <td data-col="cust_id"><strong>{{ user.cp_cust_id|default:"—" }}</strong></td>
                                             <td data-col="id">{{ user.id }}</td>
                                             <td data-col="username"><strong>{{ user.username }}</strong></td>
                                             <td data-col="fullname">{{ user.first_name }} {{ user.last_name }}</td>
@@ -309,13 +311,14 @@
                                         </tr>
                                         {% empty %}
                                         <tr class="cp-empty-row">
-                                            <td colspan="5" class="text-center text-muted">No customers found</td>
+                                            <td colspan="6" class="text-center text-muted">No customers found</td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
                                     <tfoot class="cp-col-filters">
                                         <tr>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="cust_id" placeholder="Filter Cust ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter User ID"></th>
                                             <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
                                             <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
                                             <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
