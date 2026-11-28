@@ -114,28 +114,17 @@ def control_panel_home(request):
     customers = []
     
     for user in users:
-        # Check if user has profile with department info
-        if hasattr(user, 'profile'):
-            dept = user.profile.department if user.profile.department else ''
-            # Associates are listed only under the Vendors tab (with vendor/associate rows), not Employees.
-            if dept == "Associate":
-                continue
-            if (
-                "Engineer" in dept
-                or "Administration" in dept
-                or "Finance" in dept
-                or "Stockist" in dept
-            ):
-                employees.append(user)
-            else:
-                if not user.is_staff:
-                    customers.append(user)
+        # Associates are listed only under the Vendors tab, not Employees.
+        dept = ""
+        if getattr(user, "profile", None) is not None:
+            dept = (user.profile.department or "").strip()
+        if dept == "Associate":
+            continue
+        # Employees = all active staff except Associates; Customers = non-staff.
+        if user.is_staff:
+            employees.append(user)
         else:
-            # No profile: keep non-staff users under customer list
-            if user.is_staff:
-                employees.append(user)
-            else:
-                customers.append(user)
+            customers.append(user)
     
     # Load vendors from the Vendor table and show linkage to a login user
     # NOTE: Some DBs have legacy boolean columns stored as BIT/VARYING.

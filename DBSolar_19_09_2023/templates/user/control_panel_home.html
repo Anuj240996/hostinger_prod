@@ -97,7 +97,7 @@
                             </li>
                         </ul>
                         <div class="cp-home-search-wrap pl-md-2 pb-2 ml-auto">
-                            <label class="font-weight-bold small text-muted d-block mb-1 text-md-right" for="cpHomeSearch">Search (same as Permissions Manager)</label>
+                            <label class="font-weight-bold small text-muted d-block mb-1 text-md-right" for="cpHomeSearch">Global search</label>
                             <div class="input-group input-group-sm" style="min-width: 260px; max-width: 420px;">
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="fas fa-search"></i></span>
@@ -111,7 +111,7 @@
                         <!-- Employees Tab -->
                         <div class="tab-pane fade show active" id="employees" role="tabpanel">
                             <div class="table-responsive">
-                                <table class="table table-hover table-striped">
+                                <table class="table table-hover table-striped cp-filter-table" id="cpEmployeesTable">
                                     <thead class="table-dark">
                                         <tr>
                                             <th>ID</th>
@@ -125,26 +125,19 @@
                                     </thead>
                                     <tbody>
                                         {% for user in employees %}
-                                        <tr class="cp-home-row" data-search="{{ user.username }} {{ user.first_name }} {{ user.last_name }} {{ user.email }} {% if user.profile %}{{ user.profile.department }} {{ user.profile.designation }}{% endif %}">
-                                            <td>{{ user.id }}</td>
-                                            <td><strong>{{ user.username }}</strong></td>
-                                            <td>{{ user.first_name }} {{ user.last_name }}</td>
-                                            <td>{{ user.email }}</td>
-                                            <td>
-                                                {% if user.profile %}
-                                                    {{ user.profile.department }}
-                                                {% else %}
-                                                    <span class="text-muted">N/A</span>
-                                                {% endif %}
+                                        <tr class="cp-home-row"
+                                            data-search="{{ user.username }} {{ user.first_name }} {{ user.last_name }} {{ user.email }} {% if user.profile %}{{ user.profile.department }} {{ user.profile.designation }}{% endif %}">
+                                            <td data-col="id">{{ user.id }}</td>
+                                            <td data-col="username"><strong>{{ user.username }}</strong></td>
+                                            <td data-col="fullname">{{ user.first_name }} {{ user.last_name }}</td>
+                                            <td data-col="email">{{ user.email }}</td>
+                                            <td data-col="department">
+                                                {% if user.profile %}{{ user.profile.department|default:"N/A" }}{% else %}N/A{% endif %}
                                             </td>
-                                            <td>
-                                                {% if user.profile %}
-                                                    {{ user.profile.designation|default:"N/A" }}
-                                                {% else %}
-                                                    <span class="text-muted">N/A</span>
-                                                {% endif %}
+                                            <td data-col="designation">
+                                                {% if user.profile %}{{ user.profile.designation|default:"N/A" }}{% else %}N/A{% endif %}
                                             </td>
-                                            <td>
+                                            <td data-col="actions">
                                                 <a href="{% url 'user:control_panel_permissions' %}?category=staff&targets={{ user.id }}"
                                                    class="btn btn-primary btn-sm">
                                                     <i class="fas fa-user-shield"></i> Manage Permissions
@@ -152,11 +145,30 @@
                                             </td>
                                         </tr>
                                         {% empty %}
-                                        <tr>
+                                        <tr class="cp-empty-row">
                                             <td colspan="7" class="text-center text-muted">No employees found</td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
+                                    <tfoot class="cp-col-filters">
+                                        <tr>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th>
+                                                <select class="form-control form-control-sm cp-col-filter" data-col="department" data-filter-type="select">
+                                                    <option value="">All Departments</option>
+                                                </select>
+                                            </th>
+                                            <th>
+                                                <select class="form-control form-control-sm cp-col-filter" data-col="designation" data-filter-type="select">
+                                                    <option value="">All Designations</option>
+                                                </select>
+                                            </th>
+                                            <th class="text-muted small align-middle text-center">—</th>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -164,7 +176,7 @@
                         <!-- Vendors Tab -->
                         <div class="tab-pane fade" id="vendors" role="tabpanel">
                             <div class="table-responsive">
-                                <table class="table table-hover table-striped">
+                                <table class="table table-hover table-striped cp-filter-table" id="cpVendorsTable">
                                     <thead class="table-dark">
                                         <tr>
                                             <th>Vendor ID</th>
@@ -179,11 +191,11 @@
                                         {% for row in vendor_tab_rows %}
                                         {% if not row.is_associate_row %}
                                         <tr class="cp-home-row" data-search="{% if row.account %}{{ row.account.user.username }}{% endif %} {{ row.vendor.name }} {{ row.vendor.vendor_id|default:'' }} {{ row.vendor.email }} {{ row.vendor.phone|default:'' }} {% if row.account %}{{ row.account.user.email }}{% endif %}">
-                                            <td><strong>{{ row.vendor.vendor_id|default:row.vendor.id }}</strong></td>
-                                            <td>{{ row.vendor.name }}</td>
-                                            <td>{{ row.vendor.email }}</td>
-                                            <td>{{ row.vendor.phone }}</td>
-                                            <td>
+                                            <td data-col="vendor_id"><strong>{{ row.vendor.vendor_id|default:row.vendor.id }}</strong></td>
+                                            <td data-col="name">{{ row.vendor.name }}</td>
+                                            <td data-col="email">{{ row.vendor.email }}</td>
+                                            <td data-col="phone">{{ row.vendor.phone }}</td>
+                                            <td data-col="linked">
                                                 {% if row.account %}
                                                     <strong>{{ row.account.user.username }}</strong>
                                                     {% if row.account.user.profile and row.account.user.profile.department == "Associate" %}
@@ -193,7 +205,7 @@
                                                     <span class="text-muted">Not linked</span>
                                                 {% endif %}
                                             </td>
-                                            <td>
+                                            <td data-col="actions">
                                                 {% if row.account %}
                                                     <a href="{% url 'user:control_panel_permissions' %}?category=vendor&targets={{ row.account.user.id }}"
                                                        class="btn btn-primary btn-sm">
@@ -211,28 +223,28 @@
                                         </tr>
                                         {% else %}
                                         <tr class="cp-home-row table-light" data-search="{{ row.associate_user.username }} Associate {{ row.associate_user.first_name }} {{ row.associate_user.last_name }} {{ row.vend_id_display }} {{ row.associate_user.email }} {% if row.associate_user.profile and row.associate_user.profile.phone %}{{ row.associate_user.profile.phone }}{% endif %} {% if row.vendor_account %}{{ row.vendor_account.vendor.name }} {{ row.vendor_account.vendor.vendor_id|default:row.vendor_account.vendor.id }} {{ row.vendor_account.vendor.email }}{% endif %}">
-                                            <td>
+                                            <td data-col="vendor_id">
                                                 {% if row.vend_id_display and row.vend_id_display != "—" %}
                                                 <strong>{{ row.vend_id_display }}</strong>
                                                 <br>
                                                 {% endif %}
                                                 <span class="badge badge-info">Associate</span>
                                             </td>
-                                            <td>
+                                            <td data-col="name">
                                                 <strong>{{ row.associate_user.username }}</strong>
                                                 {% if row.associate_user.first_name or row.associate_user.last_name %}
                                                 <br><small class="text-muted">{{ row.associate_user.first_name }} {{ row.associate_user.last_name }}</small>
                                                 {% endif %}
                                             </td>
-                                            <td>{{ row.associate_user.email|default:"—" }}</td>
-                                            <td>
+                                            <td data-col="email">{{ row.associate_user.email|default:"—" }}</td>
+                                            <td data-col="phone">
                                                 {% if row.associate_user.profile and row.associate_user.profile.phone %}
                                                     {{ row.associate_user.profile.phone }}
                                                 {% else %}
                                                     <span class="text-muted">—</span>
                                                 {% endif %}
                                             </td>
-                                            <td>
+                                            <td data-col="linked">
                                                 {% if row.vendor_account %}
                                                     <small class="text-muted">Linked vendor:</small> {{ row.vendor_account.vendor.name }}
                                                     <span class="text-muted">({{ row.vendor_account.vendor.vendor_id|default:row.vendor_account.vendor.id }})</span>
@@ -240,7 +252,7 @@
                                                     <span class="text-muted">No vendor login</span>
                                                 {% endif %}
                                             </td>
-                                            <td>
+                                            <td data-col="actions">
                                                 <a href="{% url 'user:control_panel_permissions' %}?category=vendor&targets={{ row.associate_user.id }}"
                                                    class="btn btn-primary btn-sm">
                                                     <i class="fas fa-user-shield"></i> Manage Permissions
@@ -249,11 +261,21 @@
                                         </tr>
                                         {% endif %}
                                         {% empty %}
-                                        <tr>
+                                        <tr class="cp-empty-row">
                                             <td colspan="6" class="text-center text-muted">No vendors or associate users found</td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
+                                    <tfoot class="cp-col-filters">
+                                        <tr>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="vendor_id" placeholder="Filter Vendor ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="name" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="phone" placeholder="Filter Phone"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="linked" placeholder="Filter Linked User"></th>
+                                            <th class="text-muted small align-middle text-center">—</th>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -261,7 +283,7 @@
                         <!-- Customers Tab -->
                         <div class="tab-pane fade" id="customers" role="tabpanel">
                             <div class="table-responsive">
-                                <table class="table table-hover table-striped">
+                                <table class="table table-hover table-striped cp-filter-table" id="cpCustomersTable">
                                     <thead class="table-dark">
                                         <tr>
                                             <th>ID</th>
@@ -274,11 +296,11 @@
                                     <tbody>
                                         {% for user in customers %}
                                         <tr class="cp-home-row" data-search="{{ user.username }} {{ user.first_name }} {{ user.last_name }} {{ user.email }}">
-                                            <td>{{ user.id }}</td>
-                                            <td><strong>{{ user.username }}</strong></td>
-                                            <td>{{ user.first_name }} {{ user.last_name }}</td>
-                                            <td>{{ user.email }}</td>
-                                            <td>
+                                            <td data-col="id">{{ user.id }}</td>
+                                            <td data-col="username"><strong>{{ user.username }}</strong></td>
+                                            <td data-col="fullname">{{ user.first_name }} {{ user.last_name }}</td>
+                                            <td data-col="email">{{ user.email }}</td>
+                                            <td data-col="actions">
                                                 <a href="{% url 'user:control_panel_permissions' %}?category=customer&targets={{ user.id }}"
                                                    class="btn btn-primary btn-sm">
                                                     <i class="fas fa-user-shield"></i> Manage Permissions
@@ -286,11 +308,20 @@
                                             </td>
                                         </tr>
                                         {% empty %}
-                                        <tr>
+                                        <tr class="cp-empty-row">
                                             <td colspan="5" class="text-center text-muted">No customers found</td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
+                                    <tfoot class="cp-col-filters">
+                                        <tr>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th class="text-muted small align-middle text-center">—</th>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -298,7 +329,7 @@
                         <!-- All Users Tab -->
                         <div class="tab-pane fade" id="all" role="tabpanel">
                             <div class="table-responsive">
-                                <table class="table table-hover table-striped">
+                                <table class="table table-hover table-striped cp-filter-table" id="cpAllUsersTable">
                                     <thead class="table-dark">
                                         <tr>
                                             <th>ID</th>
@@ -312,18 +343,14 @@
                                     <tbody>
                                         {% for user in all_users %}
                                         <tr class="cp-home-row" data-search="{{ user.username }} {{ user.first_name }} {{ user.last_name }} {{ user.email }} {% if user.profile %}{{ user.profile.department }}{% endif %}">
-                                            <td>{{ user.id }}</td>
-                                            <td><strong>{{ user.username }}</strong></td>
-                                            <td>{{ user.first_name }} {{ user.last_name }}</td>
-                                            <td>{{ user.email }}</td>
-                                            <td>
-                                                {% if user.profile %}
-                                                    {{ user.profile.department|default:"N/A" }}
-                                                {% else %}
-                                                    <span class="text-muted">N/A</span>
-                                                {% endif %}
+                                            <td data-col="id">{{ user.id }}</td>
+                                            <td data-col="username"><strong>{{ user.username }}</strong></td>
+                                            <td data-col="fullname">{{ user.first_name }} {{ user.last_name }}</td>
+                                            <td data-col="email">{{ user.email }}</td>
+                                            <td data-col="department">
+                                                {% if user.profile %}{{ user.profile.department|default:"N/A" }}{% else %}N/A{% endif %}
                                             </td>
-                                            <td>
+                                            <td data-col="actions">
                                                 <a href="{% url 'user:control_panel_permissions' %}?category={% if user.is_staff %}staff{% else %}customer{% endif %}&targets={{ user.id }}"
                                                    class="btn btn-primary btn-sm">
                                                     <i class="fas fa-user-shield"></i> Manage Permissions
@@ -331,11 +358,25 @@
                                             </td>
                                         </tr>
                                         {% empty %}
-                                        <tr>
+                                        <tr class="cp-empty-row">
                                             <td colspan="6" class="text-center text-muted">No users found</td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
+                                    <tfoot class="cp-col-filters">
+                                        <tr>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th>
+                                                <select class="form-control form-control-sm cp-col-filter" data-col="department" data-filter-type="select">
+                                                    <option value="">All Departments</option>
+                                                </select>
+                                            </th>
+                                            <th class="text-muted small align-middle text-center">—</th>
+                                        </tr>
+                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -348,35 +389,114 @@
 
 <script>
 (function() {
-  function filterCpHomeRows(text) {
-    var q = (text || "").toLowerCase().trim();
-    var pane = document.querySelector("#userTabsContent .tab-pane.active");
-    if (!pane) return;
-    pane.querySelectorAll("tbody tr.cp-home-row").forEach(function(row) {
-      var hay = (row.getAttribute("data-search") || "").toLowerCase();
-      row.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+  function cellText(row, col) {
+    var cell = row.querySelector('[data-col="' + col + '"]');
+    return cell ? (cell.textContent || "").replace(/\s+/g, " ").trim() : "";
+  }
+
+  function fillSelectOptions(table) {
+    table.querySelectorAll("tfoot select.cp-col-filter").forEach(function(sel) {
+      var col = sel.getAttribute("data-col");
+      if (!col) return;
+      var values = {};
+      table.querySelectorAll("tbody tr.cp-home-row").forEach(function(row) {
+        var v = cellText(row, col);
+        if (v) values[v] = true;
+      });
+      var current = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      Object.keys(values).sort(function(a, b) {
+        return a.toLowerCase().localeCompare(b.toLowerCase());
+      }).forEach(function(v) {
+        var opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      });
+      if (current) sel.value = current;
     });
   }
-  function reapplyCpHomeFilter() {
-    var inp = document.getElementById("cpHomeSearch");
-    filterCpHomeRows(inp ? inp.value : "");
+
+  function applyTableFilters(table) {
+    if (!table) return;
+    var globalQ = ((document.getElementById("cpHomeSearch") || {}).value || "").toLowerCase().trim();
+    var filters = [];
+    table.querySelectorAll("tfoot .cp-col-filter").forEach(function(el) {
+      var col = el.getAttribute("data-col");
+      var val = (el.value || "").trim();
+      if (col && val) {
+        filters.push({
+          col: col,
+          val: val.toLowerCase(),
+          exact: el.tagName === "SELECT"
+        });
+      }
+    });
+
+    var visible = 0;
+    table.querySelectorAll("tbody tr.cp-home-row").forEach(function(row) {
+      var hay = (row.getAttribute("data-search") || "").toLowerCase();
+      var ok = !globalQ || hay.indexOf(globalQ) !== -1;
+      if (ok) {
+        for (var i = 0; i < filters.length; i++) {
+          var f = filters[i];
+          var text = cellText(row, f.col).toLowerCase();
+          if (f.exact) {
+            if (text !== f.val) { ok = false; break; }
+          } else if (text.indexOf(f.val) === -1) {
+            ok = false;
+            break;
+          }
+        }
+      }
+      row.style.display = ok ? "" : "none";
+      if (ok) visible += 1;
+    });
+
+    var empty = table.querySelector("tbody tr.cp-filter-empty");
+    if (!empty) {
+      empty = document.createElement("tr");
+      empty.className = "cp-filter-empty";
+      var td = document.createElement("td");
+      td.className = "text-center text-muted";
+      td.colSpan = (table.querySelectorAll("thead th").length || 1);
+      td.textContent = "No matching rows";
+      empty.appendChild(td);
+      table.querySelector("tbody").appendChild(empty);
+    }
+    empty.style.display = visible === 0 ? "" : "none";
   }
+
+  function reapplyActivePaneFilters() {
+    var pane = document.querySelector("#userTabsContent .tab-pane.active");
+    if (!pane) return;
+    var table = pane.querySelector("table.cp-filter-table");
+    applyTableFilters(table);
+  }
+
   document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll("table.cp-filter-table").forEach(function(table) {
+      fillSelectOptions(table);
+      table.querySelectorAll("tfoot .cp-col-filter").forEach(function(el) {
+        el.addEventListener("input", function() { applyTableFilters(table); });
+        el.addEventListener("change", function() { applyTableFilters(table); });
+      });
+    });
+
     var inp = document.getElementById("cpHomeSearch");
-    if (inp) inp.addEventListener("input", function() { filterCpHomeRows(this.value); });
-    // Re-apply the same search text when switching tabs (Staff / Vendor / Customer / All).
+    if (inp) inp.addEventListener("input", reapplyActivePaneFilters);
+
     if (window.jQuery) {
       var $tabs = jQuery('#userTabs a[data-toggle="tab"]');
-      $tabs.on('shown.bs.tab', reapplyCpHomeFilter);
-      // After Bootstrap switches .active (shown.bs.tab is primary; delay covers edge cases).
-      $tabs.on('click', function() {
-        setTimeout(reapplyCpHomeFilter, 80);
-      });
+      $tabs.on("shown.bs.tab", reapplyActivePaneFilters);
+      $tabs.on("click", function() { setTimeout(reapplyActivePaneFilters, 80); });
     } else {
       document.querySelectorAll('#userTabs a[data-toggle="tab"]').forEach(function(a) {
-        a.addEventListener('click', function() { setTimeout(reapplyCpHomeFilter, 80); });
+        a.addEventListener("click", function() { setTimeout(reapplyActivePaneFilters, 80); });
       });
     }
+
+    reapplyActivePaneFilters();
   });
 })();
 </script>
@@ -405,6 +525,15 @@
     }
     .table th {
         font-weight: 600;
+    }
+    table.cp-filter-table tfoot.cp-col-filters th {
+        background: #f8f9fa;
+        vertical-align: middle;
+        padding: 0.45rem;
+        border-top: 2px solid #dee2e6;
+    }
+    table.cp-filter-table tfoot.cp-col-filters .form-control {
+        min-width: 90px;
     }
 </style>
 {% endblock %}
