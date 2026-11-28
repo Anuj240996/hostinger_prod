@@ -5210,24 +5210,24 @@ def industrial_quotation_pdf(request, pk):
     else:
         formatted_other_details = ''
 
-    # Your existing calculations
-    plant_capacity = float(quotation.plant_capacity_kw.capacity) if quotation.plant_capacity_kw else 0.0
-    # Use electricity_unit_rate from the model
-    unit_rate = float(quotation.electricity_unit_rate or 11.00)
-    subsidy = 78000.0
-    investment_cost = float(quotation.final_amount or quotation.net_amount or 0)
+    # Payback / subsidy (Residential subsidy only)
+    from .payback_helpers import build_payback_context
 
-    # Energy generation calculations
-    units_generated_per_year = plant_capacity * 4 * 365  # kWh per year
+    payback_ctx = build_payback_context(quotation)
+    plant_capacity = payback_ctx['plant_capacity_kw']
+    unit_rate = payback_ctx['unit_rate']
+    subsidy = payback_ctx['subsidy_amount']
+    investment_cost = payback_ctx['investment_cost']
+    units_generated_per_year = payback_ctx['units_generated_per_year']
+    yearly_saving = payback_ctx['yearly_saving']
+    after_subsidy_amount = payback_ctx['after_subsidy_amount']
+    payback_period = payback_ctx['payback_period']
+    show_subsidy = payback_ctx['show_subsidy']
 
     # CO2 Emission Reduction calculation
     # CO2 emission factor for Indian grid: 0.82 kg CO2/kWh = 0.00082 tons CO2/kWh
     co2_emission_factor = 0.00082  # tons CO2 per kWh
     co2_reduction_tons_per_year = units_generated_per_year * co2_emission_factor
-
-    yearly_saving = units_generated_per_year * unit_rate
-    after_subsidy_amount = investment_cost - subsidy
-    payback_period = round(after_subsidy_amount / yearly_saving, 1) if yearly_saving > 0 else 0
 
     amount_words = amount_in_words(quotation.final_amount)
 
@@ -5339,6 +5339,7 @@ def industrial_quotation_pdf(request, pk):
         'after_subsidy_amount': after_subsidy_amount,
         'payback_period': payback_period,
         'subsidy_amount': subsidy,
+        'show_subsidy': show_subsidy,
         'amount_words': amount_words,
         'unit_rate': unit_rate,
         'after_discount_amount': after_discount_amount,
@@ -8487,16 +8488,19 @@ def quotation_pdf(request, pk):
     else:
         formatted_other_details = ''
 
-    # Your existing calculations
-    plant_capacity = float(quotation.plant_capacity_kw.capacity) if quotation.plant_capacity_kw else 0.0
-    unit_rate = 11
-    subsidy = 78000.0
-    investment_cost = float(quotation.final_amount or quotation.net_amount or 0)
+    # Payback / subsidy (Residential subsidy only)
+    from .payback_helpers import build_payback_context
 
-    units_generated_per_year = plant_capacity * 4 * 365
-    yearly_saving = units_generated_per_year * unit_rate
-    after_subsidy_amount = investment_cost - subsidy
-    payback_period = round(after_subsidy_amount / yearly_saving, 1) if yearly_saving > 0 else 0
+    payback_ctx = build_payback_context(quotation, unit_rate=11)
+    plant_capacity = payback_ctx['plant_capacity_kw']
+    unit_rate = payback_ctx['unit_rate']
+    subsidy = payback_ctx['subsidy_amount']
+    investment_cost = payback_ctx['investment_cost']
+    units_generated_per_year = payback_ctx['units_generated_per_year']
+    yearly_saving = payback_ctx['yearly_saving']
+    after_subsidy_amount = payback_ctx['after_subsidy_amount']
+    payback_period = payback_ctx['payback_period']
+    show_subsidy = payback_ctx['show_subsidy']
 
     amount_words = amount_in_words(quotation.final_amount)
 
@@ -8572,6 +8576,7 @@ def quotation_pdf(request, pk):
         'after_subsidy_amount': after_subsidy_amount,
         'payback_period': payback_period,
         'subsidy_amount': subsidy,
+        'show_subsidy': show_subsidy,
         'amount_words': amount_words,
         'unit_rate': unit_rate,
         'after_discount_amount': after_discount_amount,

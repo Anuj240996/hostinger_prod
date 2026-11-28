@@ -328,44 +328,48 @@
                 <div class="card-header"><h5 class="mb-0">Financial analysis</h5></div>
                 <div class="card-body">
                     <div class="row text-center mb-4">
-                        <div class="col-md-3">
+                        <div class="{% if payback.show_subsidy %}col-md-3{% else %}col-md-4{% endif %}">
                             <div class="p-3 bg-light rounded">
                                 <h6 class="text-muted small mb-1">Yearly saving</h6>
-                                <h3 class="text-success mb-0">₹{{ payback.yearly_saving|floatformat:0|intcomma }}</h3>
+                                <h3 class="text-success mb-0 text-break">{{ payback.yearly_saving|indian_card_price }}</h3>
                                 <small class="text-muted">Rs/Year</small>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="{% if payback.show_subsidy %}col-md-3{% else %}col-md-4{% endif %}">
                             <div class="p-3 bg-light rounded">
                                 <h6 class="text-muted small mb-1">Payback</h6>
                                 <h3 class="mb-0">{{ payback.payback_period }}</h3>
                                 <small class="text-muted">Years</small>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="{% if payback.show_subsidy %}col-md-3{% else %}col-md-4{% endif %}">
                             <div class="p-3 bg-light rounded">
                                 <h6 class="text-muted small mb-1">Investment</h6>
-                                <h3 class="mb-0">₹{{ payback.investment_cost|floatformat:0|intcomma }}</h3>
+                                <h3 class="mb-0 text-break">{{ payback.investment_cost|indian_card_price }}</h3>
                                 <small class="text-muted">Rs/System</small>
                             </div>
                         </div>
+                        {% if payback.show_subsidy %}
                         <div class="col-md-3">
                             <div class="p-3 bg-light rounded">
                                 <h6 class="text-muted small mb-1">After subsidy</h6>
-                                <h3 class="mb-0">₹{{ payback.after_subsidy_amount|floatformat:0|intcomma }}</h3>
+                                <h3 class="mb-0 text-break">{{ payback.after_subsidy_amount|indian_card_price }}</h3>
                                 <small class="text-muted">Rs/System</small>
                             </div>
                         </div>
+                        {% endif %}
                     </div>
                     <table class="table table-sm table-bordered mb-0">
                         <tbody>
                             <tr><th class="w-50">Plant capacity</th><td class="text-center">{{ payback.plant_capacity_kw|floatformat:2 }}</td><td class="text-center">kW</td></tr>
-                            <tr><th>No. of units generated per year (approx.)</th><td class="text-center">{{ payback.units_generated_per_year|floatformat:0|intcomma }}</td><td class="text-center">Approx units</td></tr>
+                            <tr><th>No. of units generated per year (approx.)</th><td class="text-center">{{ payback.units_generated_per_year|indian_number }}</td><td class="text-center">Approx units</td></tr>
                             <tr><th>Electricity per unit cost</th><td class="text-center">{{ payback.unit_rate|floatformat:2 }}</td><td class="text-center">Rs/Unit</td></tr>
-                            <tr><th>Yearly saving</th><td class="text-center">{{ payback.yearly_saving|floatformat:0|intcomma }}</td><td class="text-center">Rs/Year</td></tr>
-                            <tr><th>Investment cost</th><td class="text-center">{{ payback.investment_cost|floatformat:0|intcomma }}</td><td class="text-center">Rs/System</td></tr>
-                            <tr><th>Subsidy</th><td class="text-center">{{ payback.subsidy_amount|floatformat:0|intcomma }}</td><td class="text-center">Rs</td></tr>
-                            <tr><th>Total amount after subsidy</th><td class="text-center">{{ payback.after_subsidy_amount|floatformat:0|intcomma }}</td><td class="text-center">Rs/System</td></tr>
+                            <tr><th>Yearly saving</th><td class="text-center">{{ payback.yearly_saving|indian_number }}/-</td><td class="text-center">Rs/Year</td></tr>
+                            <tr><th>Investment cost</th><td class="text-center">{{ payback.investment_cost|indian_number }}/-</td><td class="text-center">Rs/System</td></tr>
+                            {% if payback.show_subsidy %}
+                            <tr><th>Subsidy</th><td class="text-center">{{ payback.subsidy_amount|indian_number }}/-</td><td class="text-center">Rs</td></tr>
+                            <tr><th>Total amount after subsidy</th><td class="text-center">{{ payback.after_subsidy_amount|indian_number }}/-</td><td class="text-center">Rs/System</td></tr>
+                            {% endif %}
                             <tr class="table-active"><th>Payback period</th><td class="text-center fw-bold">{{ payback.payback_period }}</td><td class="text-center">Years</td></tr>
                         </tbody>
                     </table>

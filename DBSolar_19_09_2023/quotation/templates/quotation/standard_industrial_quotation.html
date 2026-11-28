@@ -404,8 +404,10 @@
   <tr><td style="font-weight:bold; text-align:left;">Electricity per Unit Cost</td><td align="center">{{ unit_rate|indian_format }}</td><td align="center">Rs/Unit</td></tr>
   <tr><td style="font-weight:bold; text-align:left;">Yearly Saving</td><td align="center">{{ yearly_saving|indian_format }}</td><td align="center">Rs/Year</td></tr>
   <tr><td style="font-weight:bold; text-align:left;">Investment Cost</td><td align="center">{{ quotation.final_amount|indian_format }}</td><td align="center">Rs/System</td></tr>
+  {% if show_subsidy %}
   <tr><td style="font-weight:bold; text-align:left;">Subsidy</td><td align="center">{{ subsidy_amount|indian_format }}</td><td align="center">Rs</td></tr>
   <tr><td style="font-weight:bold; text-align:left;">Total amount after Subsidy</td><td align="center">{{ after_subsidy_amount|indian_format }}</td><td align="center">Rs/System</td></tr>
+  {% endif %}
   <tr><td style="font-weight:bold; text-align:left;">Payback Period</td><td align="center">{{ payback_period }}</td><td align="center">Years</td></tr>
 </table>
 </div>

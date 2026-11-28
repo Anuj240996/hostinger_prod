@@ -754,27 +754,11 @@ def quotation_list(request):
 def _erp_quotation_payback_pdf_context(quotation):
     """
     Same PAYBACK CALCULATIONS inputs as quotation PDF (quotation_template / industrial flow).
+    Subsidy applies to Residential only.
     """
-    plant_capacity = (
-        float(quotation.plant_capacity_kw.capacity) if quotation.plant_capacity_kw else 0.0
-    )
-    unit_rate = float(quotation.electricity_unit_rate or 11.00)
-    subsidy = 78000.0
-    investment_cost = float(quotation.final_amount or quotation.net_amount or 0)
-    units_generated_per_year = plant_capacity * 4 * 365
-    yearly_saving = units_generated_per_year * unit_rate
-    after_subsidy_amount = investment_cost - subsidy
-    payback_period = round(after_subsidy_amount / yearly_saving, 1) if yearly_saving > 0 else 0
-    return {
-        'plant_capacity_kw': plant_capacity,
-        'units_generated_per_year': units_generated_per_year,
-        'unit_rate': unit_rate,
-        'yearly_saving': yearly_saving,
-        'investment_cost': investment_cost,
-        'subsidy_amount': subsidy,
-        'after_subsidy_amount': after_subsidy_amount,
-        'payback_period': payback_period,
-    }
+    from quotation.payback_helpers import build_payback_context
+
+    return build_payback_context(quotation)
 
 
 def _erp_quotation_date_as_python_date(value):
