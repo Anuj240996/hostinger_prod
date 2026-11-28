@@ -28,6 +28,30 @@ from transactions.models import Vendor
 
 from .cp_presets import OPERATIONS_ORDER, PRESETS, preset_by_key, preset_checkbox_state
 
+# Non-customer auth users to hide from Control Panel Customers lists.
+CP_CUSTOMERS_TAB_EXCLUDED_USER_IDS = frozenset(
+    {
+        295,
+        563,
+        572,
+        574,
+        578,
+        581,
+        582,
+        584,
+        587,
+        588,
+        590,
+        594,
+        598,
+        608,
+        613,
+        617,
+        621,
+        637,
+    }
+)
+
 # Permissions Manager v3: omitted from the "Modules & operations" table (POST must not overwrite these).
 CP_PM_TABLE_HIDDEN_MODULE_NAMES = frozenset({"product", "lead", "quotation"})
 
@@ -123,7 +147,7 @@ def control_panel_home(request):
         # Employees = all active staff except Associates; Customers = non-staff.
         if user.is_staff:
             employees.append(user)
-        else:
+        elif user.id not in CP_CUSTOMERS_TAB_EXCLUDED_USER_IDS:
             customers.append(user)
     
     # Load vendors from the Vendor table and show linkage to a login user
@@ -313,6 +337,7 @@ def _control_panel_permissions_impl(request):
     )
     customer_users = (
         User.objects.filter(is_active=True, is_staff=False, vendor_account__isnull=True)
+        .exclude(id__in=CP_CUSTOMERS_TAB_EXCLUDED_USER_IDS)
         .select_related("profile")
         .order_by("username")
     )
