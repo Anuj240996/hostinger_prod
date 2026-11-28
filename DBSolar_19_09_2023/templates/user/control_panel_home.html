@@ -122,6 +122,24 @@
                                             <th>Designation</th>
                                             <th>Actions</th>
                                         </tr>
+                                    
+                                        <tr class="cp-col-filters">
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th>
+                                                <select class="form-control form-control-sm cp-col-filter" data-col="department" data-filter-type="select">
+                                                    <option value="">All Departments</option>
+                                                </select>
+                                            </th>
+                                            <th>
+                                                <select class="form-control form-control-sm cp-col-filter" data-col="designation" data-filter-type="select">
+                                                    <option value="">All Designations</option>
+                                                </select>
+                                            </th>
+                                            <th class="text-muted small align-middle text-center">—</th>
+                                        </tr>
                                     </thead>
                                     <tbody>
                                         {% for user in employees %}
@@ -150,25 +168,6 @@
                                         </tr>
                                         {% endfor %}
                                     </tbody>
-                                    <tfoot class="cp-col-filters">
-                                        <tr>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
-                                            <th>
-                                                <select class="form-control form-control-sm cp-col-filter" data-col="department" data-filter-type="select">
-                                                    <option value="">All Departments</option>
-                                                </select>
-                                            </th>
-                                            <th>
-                                                <select class="form-control form-control-sm cp-col-filter" data-col="designation" data-filter-type="select">
-                                                    <option value="">All Designations</option>
-                                                </select>
-                                            </th>
-                                            <th class="text-muted small align-middle text-center">—</th>
-                                        </tr>
-                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -185,6 +184,15 @@
                                             <th>Phone</th>
                                             <th>Linked User</th>
                                             <th>Actions</th>
+                                        </tr>
+                                    
+                                        <tr class="cp-col-filters">
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="vendor_id" placeholder="Filter Vendor ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="name" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="phone" placeholder="Filter Phone"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="linked" placeholder="Filter Linked User"></th>
+                                            <th class="text-muted small align-middle text-center">—</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -266,16 +274,6 @@
                                         </tr>
                                         {% endfor %}
                                     </tbody>
-                                    <tfoot class="cp-col-filters">
-                                        <tr>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="vendor_id" placeholder="Filter Vendor ID"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="name" placeholder="Filter Name"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="phone" placeholder="Filter Phone"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="linked" placeholder="Filter Linked User"></th>
-                                            <th class="text-muted small align-middle text-center">—</th>
-                                        </tr>
-                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -291,6 +289,14 @@
                                             <th>Full Name</th>
                                             <th>Email</th>
                                             <th>Actions</th>
+                                        </tr>
+                                    
+                                        <tr class="cp-col-filters">
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th class="text-muted small align-middle text-center">—</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -313,15 +319,6 @@
                                         </tr>
                                         {% endfor %}
                                     </tbody>
-                                    <tfoot class="cp-col-filters">
-                                        <tr>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
-                                            <th class="text-muted small align-middle text-center">—</th>
-                                        </tr>
-                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -338,6 +335,19 @@
                                             <th>Email</th>
                                             <th>Department</th>
                                             <th>Actions</th>
+                                        </tr>
+                                    
+                                        <tr class="cp-col-filters">
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
+                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
+                                            <th>
+                                                <select class="form-control form-control-sm cp-col-filter" data-col="department" data-filter-type="select">
+                                                    <option value="">All Departments</option>
+                                                </select>
+                                            </th>
+                                            <th class="text-muted small align-middle text-center">—</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -363,20 +373,6 @@
                                         </tr>
                                         {% endfor %}
                                     </tbody>
-                                    <tfoot class="cp-col-filters">
-                                        <tr>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="id" placeholder="Filter ID"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="username" placeholder="Filter Username"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="fullname" placeholder="Filter Name"></th>
-                                            <th><input type="text" class="form-control form-control-sm cp-col-filter" data-col="email" placeholder="Filter Email"></th>
-                                            <th>
-                                                <select class="form-control form-control-sm cp-col-filter" data-col="department" data-filter-type="select">
-                                                    <option value="">All Departments</option>
-                                                </select>
-                                            </th>
-                                            <th class="text-muted small align-middle text-center">—</th>
-                                        </tr>
-                                    </tfoot>
                                 </table>
                             </div>
                         </div>
@@ -395,7 +391,7 @@
   }
 
   function fillSelectOptions(table) {
-    table.querySelectorAll("tfoot select.cp-col-filter").forEach(function(sel) {
+    table.querySelectorAll("tr.cp-col-filters select.cp-col-filter").forEach(function(sel) {
       var col = sel.getAttribute("data-col");
       if (!col) return;
       var values = {};
@@ -421,7 +417,7 @@
     if (!table) return;
     var globalQ = ((document.getElementById("cpHomeSearch") || {}).value || "").toLowerCase().trim();
     var filters = [];
-    table.querySelectorAll("tfoot .cp-col-filter").forEach(function(el) {
+    table.querySelectorAll("tr.cp-col-filters .cp-col-filter").forEach(function(el) {
       var col = el.getAttribute("data-col");
       var val = (el.value || "").trim();
       if (col && val) {
@@ -477,7 +473,7 @@
   document.addEventListener("DOMContentLoaded", function() {
     document.querySelectorAll("table.cp-filter-table").forEach(function(table) {
       fillSelectOptions(table);
-      table.querySelectorAll("tfoot .cp-col-filter").forEach(function(el) {
+      table.querySelectorAll("tr.cp-col-filters .cp-col-filter").forEach(function(el) {
         el.addEventListener("input", function() { applyTableFilters(table); });
         el.addEventListener("change", function() { applyTableFilters(table); });
       });
@@ -526,13 +522,15 @@
     .table th {
         font-weight: 600;
     }
-    table.cp-filter-table tfoot.cp-col-filters th {
-        background: #f8f9fa;
+    table.cp-filter-table thead tr.cp-col-filters th {
+        background: #eef2f7;
+        color: #212529;
         vertical-align: middle;
         padding: 0.45rem;
-        border-top: 2px solid #dee2e6;
+        border-top: 1px solid #ced4da;
+        font-weight: 500;
     }
-    table.cp-filter-table tfoot.cp-col-filters .form-control {
+    table.cp-filter-table thead tr.cp-col-filters .form-control {
         min-width: 90px;
     }
 </style>
