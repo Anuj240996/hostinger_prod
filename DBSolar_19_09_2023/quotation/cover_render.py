@@ -164,6 +164,19 @@ def quotation_reference_id(quotation, this_year):
     return str(qno)
 
 
+def consumer_display_name(quotation):
+    """
+    Cover / Bill-To name. Mr / Mrs / Ms only for Residential.
+    Commercial, Industrial, and Government show the name without title.
+    """
+    name = (getattr(quotation, "consumer_name", "") or "").strip()
+    ctype = (getattr(quotation, "consumer_type", "") or "").strip()
+    title = (getattr(quotation, "title", "") or "").strip()
+    if ctype == "Residential" and title:
+        return "{} {}".format(title, name).strip()
+    return name
+
+
 def quotation_scan_password(quotation, year=None):
     from datetime import datetime
 
@@ -397,10 +410,7 @@ def render_proposal_cover_png(
         )
     _draw_left(draw, x_left, ny, _wrap(address, body_font, col_w), body_font, WHITE, 26)
 
-    consumer = "{} {}".format(
-        getattr(quotation, "title", "") or "",
-        getattr(quotation, "consumer_name", "") or "",
-    ).strip()
+    consumer = consumer_display_name(quotation)
     addr1 = getattr(quotation, "consumer_address1", "") or ""
     addr2 = getattr(quotation, "consumer_address2", "") or ""
     consumer_addr = ",\n".join([line for line in (addr1, addr2) if line])
