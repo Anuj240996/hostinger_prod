@@ -1,15 +1,26 @@
 """Quotation master settings: company info, bank details, terms & conditions."""
 
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import connection
+from django.db.models.deletion import ProtectedError
 from django.db.utils import OperationalError, ProgrammingError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from .models import QuotationBankDetail, QuotationMaster, TermsAndCondition
+from .models import (
+    InverterCapacity,
+    OtherItem,
+    PanelCapacityWatt,
+    PlantCapacity,
+    QuotationBankDetail,
+    QuotationMaster,
+    Representative,
+    TermsAndCondition,
+)
 
 
 def _is_control_panel_admin(user):
@@ -231,11 +242,161 @@ def quotation_master(request):
                     only.is_active = True
                     only.save(update_fields=['show_in_quotation_form', 'is_default', 'is_active'])
 
+        elif action == 'save_plant_capacity':
+            item_id = request.POST.get('item_id')
+            raw = (request.POST.get('capacity') or '').strip()
+            if not raw:
+                messages.error(request, 'Plant capacity is required.')
+            else:
+                try:
+                    capacity = Decimal(raw)
+                except (InvalidOperation, ValueError):
+                    messages.error(request, 'Enter a valid plant capacity number.')
+                else:
+                    try:
+                        if item_id:
+                            item = get_object_or_404(PlantCapacity, pk=item_id)
+                            item.capacity = capacity
+                            item.save()
+                        else:
+                            PlantCapacity.objects.get_or_create(capacity=capacity)
+                        messages.success(request, 'Plant capacity saved.')
+                    except Exception as exc:
+                        messages.error(request, f'Could not save plant capacity: {exc}')
+
+        elif action == 'delete_plant_capacity':
+            item_id = request.POST.get('item_id')
+            if item_id:
+                try:
+                    PlantCapacity.objects.filter(pk=item_id).delete()
+                    messages.success(request, 'Plant capacity deleted.')
+                except ProtectedError:
+                    messages.error(
+                        request,
+                        'Cannot delete this plant capacity because quotations use it.',
+                    )
+
+        elif action == 'save_panel_capacity_watt':
+            item_id = request.POST.get('item_id')
+            capacity = (request.POST.get('capacity') or '').strip()
+            if not capacity:
+                messages.error(request, 'Panel capacity watt value is required.')
+            else:
+                try:
+                    if item_id:
+                        item = get_object_or_404(PanelCapacityWatt, pk=item_id)
+                        item.capacity = capacity
+                        item.save()
+                    else:
+                        PanelCapacityWatt.objects.get_or_create(capacity=capacity)
+                    messages.success(request, 'Panel capacity watt saved.')
+                except Exception as exc:
+                    messages.error(request, f'Could not save panel capacity watt: {exc}')
+
+        elif action == 'delete_panel_capacity_watt':
+            item_id = request.POST.get('item_id')
+            if item_id:
+                PanelCapacityWatt.objects.filter(pk=item_id).delete()
+                messages.success(request, 'Panel capacity watt deleted.')
+
+        elif action == 'save_inverter_capacity':
+            item_id = request.POST.get('item_id')
+            raw = (request.POST.get('capacity') or '').strip()
+            if not raw:
+                messages.error(request, 'Inverter capacity is required.')
+            else:
+                try:
+                    capacity = Decimal(raw)
+                except (InvalidOperation, ValueError):
+                    messages.error(request, 'Enter a valid inverter capacity number.')
+                else:
+                    try:
+                        if item_id:
+                            item = get_object_or_404(InverterCapacity, pk=item_id)
+                            item.capacity = capacity
+                            item.save()
+                        else:
+                            InverterCapacity.objects.get_or_create(capacity=capacity)
+                        messages.success(request, 'Inverter capacity saved.')
+                    except Exception as exc:
+                        messages.error(request, f'Could not save inverter capacity: {exc}')
+
+        elif action == 'delete_inverter_capacity':
+            item_id = request.POST.get('item_id')
+            if item_id:
+                InverterCapacity.objects.filter(pk=item_id).delete()
+                messages.success(request, 'Inverter capacity deleted.')
+
+        elif action == 'save_other_item':
+            item_id = request.POST.get('item_id')
+            name = (request.POST.get('name') or '').strip()
+            if not name:
+                messages.error(request, 'Other item name is required.')
+            else:
+                try:
+                    if item_id:
+                        item = get_object_or_404(OtherItem, pk=item_id)
+                        item.name = name
+                        item.save()
+                    else:
+                        OtherItem.objects.get_or_create(name=name)
+                    messages.success(request, 'Other item saved.')
+                except Exception as exc:
+                    messages.error(request, f'Could not save other item: {exc}')
+
+        elif action == 'delete_other_item':
+            item_id = request.POST.get('item_id')
+            if item_id:
+                OtherItem.objects.filter(pk=item_id).delete()
+                messages.success(request, 'Other item deleted.')
+
+        elif action == 'save_representative':
+            item_id = request.POST.get('item_id')
+            name = (request.POST.get('name') or '').strip()
+            contact = (request.POST.get('contact') or '').strip()
+            if not name:
+                messages.error(request, 'Contact person name is required.')
+            else:
+                try:
+                    if item_id:
+                        item = get_object_or_404(Representative, pk=item_id)
+                        item.name = name
+                        item.contact = contact
+                        item.save()
+                    else:
+                        Representative.objects.get_or_create(name=name, contact=contact)
+                    messages.success(request, 'Contact person saved.')
+                except Exception as exc:
+                    messages.error(request, f'Could not save contact person: {exc}')
+
+        elif action == 'delete_representative':
+            item_id = request.POST.get('item_id')
+            if item_id:
+                Representative.objects.filter(pk=item_id).delete()
+                messages.success(request, 'Contact person deleted.')
+
         return redirect('quotation:quotation_master')
 
     terms = TermsAndCondition.objects.all().order_by('id')
     banks = QuotationBankDetail.objects.filter(is_active=True).order_by('sort_order', 'id')
     all_banks = QuotationBankDetail.objects.all().order_by('sort_order', 'id')
+    try:
+        plant_capacities = PlantCapacity.objects.all().order_by('capacity')
+    except (ProgrammingError, OperationalError):
+        connection.rollback()
+        plant_capacities = []
+    try:
+        panel_capacity_watts = PanelCapacityWatt.objects.all().order_by('capacity')
+    except (ProgrammingError, OperationalError):
+        connection.rollback()
+        panel_capacity_watts = []
+    try:
+        inverter_capacities = InverterCapacity.objects.all().order_by('capacity')
+    except (ProgrammingError, OperationalError):
+        connection.rollback()
+        inverter_capacities = []
+    other_items = OtherItem.objects.all().order_by('name')
+    representatives = Representative.objects.all().order_by('name')
 
     # Single bank card → always selected for PDF
     if all_banks.count() == 1:
@@ -254,6 +415,11 @@ def quotation_master(request):
         'banks': banks,
         'all_banks': all_banks,
         'bank_count': all_banks.count(),
+        'plant_capacities': plant_capacities,
+        'panel_capacity_watts': panel_capacity_watts,
+        'inverter_capacities': inverter_capacities,
+        'other_items': other_items,
+        'representatives': representatives,
     }
     context.update(get_quotation_pdf_context_extras())
     return render(request, 'quotation/quotation_master.html', context)

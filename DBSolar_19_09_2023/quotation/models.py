@@ -128,6 +128,31 @@ class PlantCapacity(models.Model):
         return f"{self.capacity} KW"
 
 
+class PanelCapacityWatt(models.Model):
+    """Master list for Solar Panel Details → panel capacity (watt/kW) dropdown."""
+    capacity = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        ordering = ['capacity']
+        verbose_name = 'Panel capacity (watt)'
+        verbose_name_plural = 'Panel capacities (watt)'
+
+    def __str__(self):
+        return str(self.capacity)
+
+
+class InverterCapacity(models.Model):
+    """Master list for Inverter → Inv Capacity kW dropdown."""
+    capacity = models.DecimalField(max_digits=6, decimal_places=2, unique=True)
+
+    class Meta:
+        ordering = ['capacity']
+        verbose_name = 'Inverter capacity (kW)'
+        verbose_name_plural = 'Inverter capacities (kW)'
+
+    def __str__(self):
+        return f"{self.capacity} kW"
+
 
 class InverterCompany(models.Model):
     name = models.CharField(max_length=100, unique=True)

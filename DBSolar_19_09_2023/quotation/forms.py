@@ -213,7 +213,19 @@ from decimal import Decimal
 from django import forms
 from .models import Quotation, STRUCTURE_CHOICES, INV_PHASE_CHOICES, SolarPanelCompany, InverterCompany, Representative, \
     TermsAndCondition
-from .models import Quotation, OtherItem, SolarPanelCompany, InverterCompany, STRUCTURE_CHOICES, INV_PHASE_CHOICES, PlantCapacity, TITLE_CHOICES, CONSUMER_TYPE_CHOICES
+from .models import (
+    Quotation,
+    OtherItem,
+    SolarPanelCompany,
+    InverterCompany,
+    STRUCTURE_CHOICES,
+    INV_PHASE_CHOICES,
+    PlantCapacity,
+    PanelCapacityWatt,
+    InverterCapacity,
+    TITLE_CHOICES,
+    CONSUMER_TYPE_CHOICES,
+)
 
 PANEL_TYPE_CHOICES = [
     ('Bifacial DCR', 'Bifacial DCR'),
@@ -885,6 +897,56 @@ class QuotationForm(forms.ModelForm):
                 'inputmode': 'numeric',
                 'title': 'Enter exactly 10 digits',
             })
+
+        # Panel capacity watt + Inv capacity kW: dropdowns from Quotation Master lists
+        if 'panel_capacity_watt' in self.fields:
+            watt_choices = [('', 'Select Panel Capacity')]
+            try:
+                for row in PanelCapacityWatt.objects.all().order_by('capacity'):
+                    watt_choices.append((row.capacity, row.capacity))
+            except Exception:
+                pass
+            current_watt = ''
+            if self.is_bound:
+                current_watt = (self.data.get('panel_capacity_watt') or '').strip()
+            elif getattr(self.instance, 'pk', None) and self.instance.panel_capacity_watt:
+                current_watt = str(self.instance.panel_capacity_watt).strip()
+            elif self.initial.get('panel_capacity_watt'):
+                current_watt = str(self.initial.get('panel_capacity_watt')).strip()
+            if current_watt and current_watt not in dict(watt_choices):
+                watt_choices.append((current_watt, current_watt))
+            self.fields['panel_capacity_watt'] = forms.ChoiceField(
+                choices=watt_choices,
+                required=False,
+                label=getattr(self.fields['panel_capacity_watt'], 'label', None) or 'Panel capacity watt',
+                widget=forms.Select(attrs={'class': 'form-control'}),
+            )
+
+        if 'inv_capacity_kw' in self.fields:
+            inv_choices = [('', 'Select Inv Capacity')]
+            try:
+                for row in InverterCapacity.objects.all().order_by('capacity'):
+                    key = str(row.capacity)
+                    inv_choices.append((key, f'{row.capacity} kW'))
+            except Exception:
+                pass
+            current_inv = ''
+            if self.is_bound:
+                current_inv = (self.data.get('inv_capacity_kw') or '').strip()
+            elif getattr(self.instance, 'pk', None) and self.instance.inv_capacity_kw is not None:
+                current_inv = str(self.instance.inv_capacity_kw)
+            elif self.initial.get('inv_capacity_kw') is not None:
+                current_inv = str(self.initial.get('inv_capacity_kw'))
+            if current_inv and current_inv not in dict(inv_choices):
+                inv_choices.append((current_inv, f'{current_inv} kW'))
+            self.fields['inv_capacity_kw'] = forms.TypedChoiceField(
+                choices=inv_choices,
+                coerce=lambda v: Decimal(str(v)) if str(v).strip() != '' else None,
+                empty_value=None,
+                required=False,
+                label=getattr(self.fields['inv_capacity_kw'], 'label', None) or 'Inv capacity kW',
+                widget=forms.Select(attrs={'class': 'form-control'}),
+            )
 
     def clean(self):
         cleaned = super().clean()
