@@ -190,10 +190,15 @@
                     <table class="table table-sm table-borderless mb-0">
                         <tbody>
                             <tr>
+                                {% if quotation.consumer_type == 'Residential' %}
                                 <th class="text-muted align-top w-25">Title</th>
                                 <td class="align-top">{{ quotation.get_title_display|default:"—" }}</td>
                                 <th class="text-muted align-top w-25 ps-3">Customer name</th>
                                 <td class="align-top">{{ quotation.consumer_name|default:"—" }}</td>
+                                {% else %}
+                                <th class="text-muted align-top w-25">Customer name</th>
+                                <td class="align-top" colspan="3">{{ quotation.consumer_name|default:"—" }}</td>
+                                {% endif %}
                             </tr>
                             <tr>
                                 <th class="text-muted align-top">Phone</th>

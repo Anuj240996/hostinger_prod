@@ -1,4 +1,4 @@
-﻿
+
 <style>
 .select-readonly {
     background-color: white !important;
@@ -228,8 +228,8 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
     </div>
 
-    <!-- NEW: Title Radio Buttons -->
-    <div class="row mb-3 align-items-center">
+    <!-- Title (Mr/Ms) only for Residential -->
+    <div class="row mb-3 align-items-center" id="title-field-row">
         <div class="col-md-12 item1">
             <label>Title:</label><br>
             <div class="form-check form-check-inline">
@@ -2170,5 +2170,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
   leadSel.addEventListener('change', refillSurveys);
   refillSurveys();
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function syncTitleRow() {
+    var typeEl = document.getElementById('id_consumer_type') || document.querySelector('[name="consumer_type"]');
+    var row = document.getElementById('title-field-row');
+    if (!row || !typeEl) return;
+    var isResidential = (typeEl.value || '').trim() === 'Residential';
+    row.style.display = isResidential ? '' : 'none';
+    if (!isResidential) {
+      row.querySelectorAll('input[name="title"]').forEach(function (inp) { inp.checked = false; });
+    }
+  }
+  var typeEl = document.getElementById('id_consumer_type') || document.querySelector('[name="consumer_type"]');
+  if (typeEl) typeEl.addEventListener('change', syncTitleRow);
+  syncTitleRow();
 });
 </script>

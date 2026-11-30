@@ -180,13 +180,17 @@
 <span class="black"> <b> &nbsp;{{ quotation.plant_capacity_kw|clean_decimal  }} KW</b></span> for solar system.
 
 <!--  <p style="padding-top: -5px; padding-bottom: -10px;"><b>Respected Client,</b></p>-->
-<!-- CHANGED: Dynamic salutation based on title -->
+<!-- Salutation from title only for Residential -->
 <p style="padding-top: -5px; padding-bottom: -10px;">
     <b>
-        {% if quotation.title == 'Mr' %}
+        {% if quotation.consumer_type == 'Residential' %}
+          {% if quotation.title == 'Mr' %}
             Dear Sir,
-        {% elif quotation.title == 'Ms' %}
+          {% elif quotation.title == 'Ms' or quotation.title == 'Mrs' %}
             Dear Madam,
+          {% else %}
+            Respected Client,
+          {% endif %}
         {% else %}
             Respected Client,
         {% endif %}
