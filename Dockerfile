@@ -54,7 +54,7 @@ RUN SECRET_KEY=build-collectstatic-only DEBUG=False \
 RUN sed -i 's/\r$//' /app/entrypoint.sh || true; \
     chmod +x /app/entrypoint.sh || true; \
     ls -la /app/entrypoint.sh /app/gunicorn_wsgi.py /app/fix_startup_migrations.py || true; \
-    echo "Build includes entrypoint auto-v8 cp-exclude-junk-20261128i"
+    echo "Build includes entrypoint auto-v8 revert-title-20261130b"
 
 EXPOSE 8000
 
