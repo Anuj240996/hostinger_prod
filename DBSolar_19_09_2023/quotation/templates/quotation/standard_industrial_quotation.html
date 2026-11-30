@@ -206,7 +206,7 @@
     </td>
     <td style="width:180pt;">
       <b>Bill To</b><br>
-      <b>{{ quotation.title }} {{ quotation.consumer_name }}</b><br>
+      <b>{% if quotation.consumer_type == 'Residential' and quotation.title %}{{ quotation.title }} {% endif %}{{ quotation.consumer_name }}</b><br>
       {{ quotation.consumer_address1 }}{% if quotation.consumer_address1 %}<br>{% endif %}
       {{ quotation.consumer_address2 }}<br>
       {% if quotation.consumer_mobile %}Mobile : {{ quotation.consumer_mobile }}<br>{% endif %}
