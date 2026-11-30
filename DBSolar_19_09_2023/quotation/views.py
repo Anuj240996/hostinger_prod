@@ -8286,75 +8286,33 @@ def add_other_item_api(request):
 
 @require_POST
 def add_terms_condition_api(request):
+    """
+    AJAX add-term for create/edit/revise quotation forms.
+    Uses the same ORM save path as Control Panel (master_views save_term).
+    Do not use bit/varbit casts — production columns are boolean.
+    """
     content = request.POST.get("content", "").strip()
-    has_yellow_background_str = request.POST.get("has_yellow_background", "false")
-    has_yellow_background = str(has_yellow_background_str).lower() in (
-        "true",
-        "1",
-        "yes",
-        "on",
-    )
-
     if not content:
         return JsonResponse({"success": False, "error": "Content required"}, status=400)
 
+    # Control Panel checkbox sends "on"; create-quotation JS sends "true"/"false".
+    raw_yellow = request.POST.get("has_yellow_background", "")
+    has_yellow_background = str(raw_yellow).lower() in ("true", "1", "yes", "on")
+
     try:
-        # Prefer ORM when columns are real booleans (current production schema).
-        obj = TermsAndCondition.objects.create(
-            content=content,
-            has_yellow_background=has_yellow_background,
-            is_active=True,
-            show_in_quotation_form=True,
-            default_selected=False,
-        )
+        term = TermsAndCondition()
+        term.content = content
+        term.has_yellow_background = has_yellow_background
+        term.is_active = True
+        term.show_in_quotation_form = True
+        term.default_selected = False
+        term.save()
         return JsonResponse(
             {
                 "success": True,
-                "id": obj.id,
-                "content": obj.content,
-                "has_yellow_background": bool(obj.has_yellow_background),
-            }
-        )
-    except Exception as orm_err:
-        logger.warning("ORM term create failed (%s); trying typed raw insert", orm_err)
-
-    # Legacy / mixed schemas: insert with column-type-aware casts.
-    try:
-        table = TermsAndCondition._meta.db_table
-        yellow_udt = _pg_column_udt(table, "has_yellow_background")
-        active_udt = _pg_column_udt(table, "is_active")
-        show_udt = _pg_column_udt(table, "show_in_quotation_form")
-        default_udt = _pg_column_udt(table, "default_selected")
-
-        yellow_sql, yellow_param = _pg_bool_sql_and_param(yellow_udt, has_yellow_background)
-        active_sql, active_param = _pg_bool_sql_and_param(active_udt, True)
-        show_sql, show_param = _pg_bool_sql_and_param(show_udt, True)
-        default_sql, default_param = _pg_bool_sql_and_param(default_udt, False)
-
-        sql = f"""
-            INSERT INTO {table} (
-                content, has_yellow_background, is_active,
-                show_in_quotation_form, default_selected, created_at
-            )
-            VALUES (
-                %s, {yellow_sql}, {active_sql},
-                {show_sql}, {default_sql}, now()
-            )
-            RETURNING id
-        """
-        with connection.cursor() as cursor:
-            cursor.execute(
-                sql,
-                [content, yellow_param, active_param, show_param, default_param],
-            )
-            new_id = cursor.fetchone()[0]
-
-        return JsonResponse(
-            {
-                "success": True,
-                "id": new_id,
-                "content": content,
-                "has_yellow_background": has_yellow_background,
+                "id": term.id,
+                "content": term.content,
+                "has_yellow_background": bool(term.has_yellow_background),
             }
         )
     except Exception as e:

@@ -1255,10 +1255,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script>
 document.addEventListener('DOMContentLoaded', function(){
-    // Terms & Conditions Modal
-    const csrftoken = (typeof getCookie === 'function')
-        ? getCookie('csrftoken')
-        : (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value;
+    // Terms & Conditions Modal — same save API as Control Panel (ORM boolean fields)
+    function readTermsCsrf() {
+        if (typeof getCookie === 'function') {
+            var t = getCookie('csrftoken');
+            if (t) return t;
+        }
+        var inp = document.querySelector('[name=csrfmiddlewaretoken]');
+        return inp ? inp.value : '';
+    }
 
     const openTermsBtn = document.getElementById('openTermsModal');
     const termsModal = document.getElementById('termsModal');
@@ -1308,32 +1313,31 @@ document.addEventListener('DOMContentLoaded', function(){
         fetch("{% url 'quotation:add_terms_condition_api' %}", {
             method: 'POST',
             headers: {
-                'X-CSRFToken': csrftoken,
+                'X-CSRFToken': readTermsCsrf(),
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
             },
             body: new URLSearchParams({
                 content: content,
-                has_yellow_background: hasYellowBackground
+                has_yellow_background: hasYellowBackground ? 'true' : 'false'
             })
         })
         .then(resp => {
             saveTermsBtn.disabled = false;
             if (!resp.ok) {
-                return resp.json().then(j => { throw j; });
+                return resp.json().then(j => { throw j; }).catch(function() {
+                    throw { error: 'Server error (' + resp.status + ')' };
+                });
             }
             return resp.json();
         })
         .then(data => {
             if (data.success) {
-                // Append new checkbox with yellow background if selected
                 const wrapper = document.createElement('div');
                 wrapper.classList.add("inv-item");
 
                 const yellowClass = data.has_yellow_background ? 'yellow-bg' : '';
-
                 const yellowData = data.has_yellow_background ? 'data-style="yellow"' : '';
-
 
                 wrapper.innerHTML = `
                     <label class="checkbox-label">
