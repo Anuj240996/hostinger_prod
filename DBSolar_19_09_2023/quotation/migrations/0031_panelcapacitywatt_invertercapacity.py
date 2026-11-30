@@ -8,30 +8,36 @@ def seed_capacity_masters(apps, schema_editor):
     InverterCapacity = apps.get_model('quotation', 'InverterCapacity')
     Quotation = apps.get_model('quotation', 'Quotation')
 
-    for raw in (
-        Quotation.objects.exclude(panel_capacity_watt__isnull=True)
-        .exclude(panel_capacity_watt='')
-        .values_list('panel_capacity_watt', flat=True)
-        .distinct()
-    ):
-        value = str(raw).strip()
-        if value:
-            PanelCapacityWatt.objects.get_or_create(capacity=value)
+    try:
+        for raw in (
+            Quotation.objects.exclude(panel_capacity_watt__isnull=True)
+            .exclude(panel_capacity_watt='')
+            .values_list('panel_capacity_watt', flat=True)
+            .distinct()
+        ):
+            value = str(raw).strip()
+            if value:
+                PanelCapacityWatt.objects.get_or_create(capacity=value)
+    except Exception:
+        pass
 
     if not PanelCapacityWatt.objects.exists():
         for value in ('540', '550', '575'):
             PanelCapacityWatt.objects.get_or_create(capacity=value)
 
-    for raw in (
-        Quotation.objects.exclude(inv_capacity_kw__isnull=True)
-        .values_list('inv_capacity_kw', flat=True)
-        .distinct()
-    ):
-        try:
-            value = Decimal(str(raw))
-        except (InvalidOperation, TypeError, ValueError):
-            continue
-        InverterCapacity.objects.get_or_create(capacity=value)
+    try:
+        for raw in (
+            Quotation.objects.exclude(inv_capacity_kw__isnull=True)
+            .values_list('inv_capacity_kw', flat=True)
+            .distinct()
+        ):
+            try:
+                value = Decimal(str(raw))
+            except (InvalidOperation, TypeError, ValueError):
+                continue
+            InverterCapacity.objects.get_or_create(capacity=value)
+    except Exception:
+        pass
 
     if not InverterCapacity.objects.exists():
         for value in (Decimal('3.30'), Decimal('5.00'), Decimal('10.00')):

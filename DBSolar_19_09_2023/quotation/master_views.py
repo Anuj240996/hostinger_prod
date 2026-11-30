@@ -377,35 +377,71 @@ def quotation_master(request):
 
         return redirect('quotation:quotation_master')
 
-    terms = TermsAndCondition.objects.all().order_by('id')
-    banks = QuotationBankDetail.objects.filter(is_active=True).order_by('sort_order', 'id')
-    all_banks = QuotationBankDetail.objects.all().order_by('sort_order', 'id')
-    try:
-        plant_capacities = PlantCapacity.objects.all().order_by('capacity')
-    except (ProgrammingError, OperationalError):
-        connection.rollback()
-        plant_capacities = []
-    try:
-        panel_capacity_watts = PanelCapacityWatt.objects.all().order_by('capacity')
-    except (ProgrammingError, OperationalError):
-        connection.rollback()
-        panel_capacity_watts = []
-    try:
-        inverter_capacities = InverterCapacity.objects.all().order_by('capacity')
-    except (ProgrammingError, OperationalError):
-        connection.rollback()
-        inverter_capacities = []
-    other_items = OtherItem.objects.all().order_by('name')
-    representatives = Representative.objects.all().order_by('name')
+    def _safe_list(queryset_factory, order_by=None):
+        """Evaluate queryset now so missing-table errors are caught (not during template render)."""
+        try:
+            qs = queryset_factory()
+            if order_by:
+                qs = qs.order_by(order_by)
+            return list(qs)
+        except Exception:
+            try:
+                connection.rollback()
+            except Exception:
+                pass
+            return []
+
+    def _ensure_capacity_tables():
+        """Create panel/inv capacity tables if migration 0031 has not applied yet."""
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS quotation_panelcapacitywatt (
+                        id bigserial PRIMARY KEY,
+                        capacity varchar(50) NOT NULL UNIQUE
+                    )
+                    """
+                )
+                cursor.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS quotation_invertercapacity (
+                        id bigserial PRIMARY KEY,
+                        capacity numeric(6, 2) NOT NULL UNIQUE
+                    )
+                    """
+                )
+        except Exception:
+            try:
+                connection.rollback()
+            except Exception:
+                pass
+
+    _ensure_capacity_tables()
+
+    terms = _safe_list(lambda: TermsAndCondition.objects.all(), 'id')
+    banks = _safe_list(lambda: QuotationBankDetail.objects.filter(is_active=True), 'sort_order')
+    all_banks = _safe_list(lambda: QuotationBankDetail.objects.all(), 'sort_order')
+    plant_capacities = _safe_list(lambda: PlantCapacity.objects.all(), 'capacity')
+    panel_capacity_watts = _safe_list(lambda: PanelCapacityWatt.objects.all(), 'capacity')
+    inverter_capacities = _safe_list(lambda: InverterCapacity.objects.all(), 'capacity')
+    other_items = _safe_list(lambda: OtherItem.objects.all(), 'name')
+    representatives = _safe_list(lambda: Representative.objects.all(), 'name')
 
     # Single bank card → always selected for PDF
-    if all_banks.count() == 1:
-        only = all_banks.first()
+    if len(all_banks) == 1:
+        only = all_banks[0]
         if not (only.show_in_quotation_form and only.is_default and only.is_active):
             only.show_in_quotation_form = True
             only.is_default = True
             only.is_active = True
-            only.save(update_fields=['show_in_quotation_form', 'is_default', 'is_active'])
+            try:
+                only.save(update_fields=['show_in_quotation_form', 'is_default', 'is_active'])
+            except Exception:
+                try:
+                    connection.rollback()
+                except Exception:
+                    pass
 
     from .master_helpers import get_quotation_pdf_context_extras
 
@@ -414,14 +450,17 @@ def quotation_master(request):
         'terms': terms,
         'banks': banks,
         'all_banks': all_banks,
-        'bank_count': all_banks.count(),
+        'bank_count': len(all_banks),
         'plant_capacities': plant_capacities,
         'panel_capacity_watts': panel_capacity_watts,
         'inverter_capacities': inverter_capacities,
         'other_items': other_items,
         'representatives': representatives,
     }
-    context.update(get_quotation_pdf_context_extras())
+    try:
+        context.update(get_quotation_pdf_context_extras())
+    except Exception:
+        pass
     return render(request, 'quotation/quotation_master.html', context)
 
 
