@@ -154,14 +154,16 @@
       <td>
         <strong>To,</strong><br>
 <!--        <span><b>{{ quotation.consumer_name }}</b></span><br>-->
-        <!-- NEW: Show title before name -->
-        <span><b>{{ quotation.title }} {{ quotation.consumer_name }}
-        {% if quotation.title == 'Mr' %}
+        <!-- Title (Mr/Mrs/Ms) only for Residential -->
+        <span><b>{{ consumer_display_name|default:quotation.consumer_name }}
+        {% if quotation.consumer_type == 'Residential' %}
+          {% if quotation.title == 'Mr' %}
             Sir
-        {% elif quotation.title == 'Ms' %}
+          {% elif quotation.title == 'Ms' or quotation.title == 'Mrs' %}
             Mam
-        {% else %}
+          {% else %}
             Respected Client,
+          {% endif %}
         {% endif %}
        </b></span><br>
         {{ quotation.consumer_address1 }} ,<br>
@@ -210,7 +212,7 @@
       </td>
       <td style="padding: 4px 6px; line-height: 1.35; vertical-align: top;" width="33%">
         <b>To,</b><br>
-        <b>{{ quotation.title }} {{ quotation.consumer_name }}</b><br>
+        <b>{{ consumer_display_name|default:quotation.consumer_name }}</b><br>
         {{ quotation.consumer_address1 }}{% if quotation.consumer_address1 %},{% endif %}<br>
         {{ quotation.consumer_address2 }}
       </td>

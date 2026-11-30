@@ -164,6 +164,20 @@ def quotation_reference_id(quotation, this_year):
     return str(qno)
 
 
+def _strip_leading_person_title(name):
+    """Remove a leading Mr/Mrs/Ms (with optional period) from a name string."""
+    import re
+
+    text = (name or "").strip()
+    return re.sub(
+        r"^(?:mr|mrs|ms|miss)\.?\s+",
+        "",
+        text,
+        count=1,
+        flags=re.IGNORECASE,
+    ).strip()
+
+
 def consumer_display_name(quotation):
     """
     Cover / Bill-To name. Mr / Mrs / Ms only for Residential.
@@ -172,9 +186,11 @@ def consumer_display_name(quotation):
     name = (getattr(quotation, "consumer_name", "") or "").strip()
     ctype = (getattr(quotation, "consumer_type", "") or "").strip()
     title = (getattr(quotation, "title", "") or "").strip()
-    if ctype == "Residential" and title:
-        return "{} {}".format(title, name).strip()
-    return name
+    if ctype == "Residential":
+        if title:
+            return "{} {}".format(title, name).strip()
+        return name
+    return _strip_leading_person_title(name)
 
 
 def quotation_scan_password(quotation, year=None):

@@ -5326,6 +5326,8 @@ def industrial_quotation_pdf(request, pk):
     except Exception:
         gst_total = 0
 
+    from .cover_render import consumer_display_name as _consumer_display_name
+
     context = {
         'quotation': quotation,
         'quotation_date': date_value,  # Pass date object for template
@@ -5347,6 +5349,7 @@ def industrial_quotation_pdf(request, pk):
         'representatives': reps,
         'terms_with_yellow': terms_with_yellow,  # Set of term IDs with yellow background
         'co2_reduction_tons_per_year': round(co2_reduction_tons_per_year, 1),  # Rounded to 1 decimal
+        'consumer_display_name': _consumer_display_name(quotation),
     }
     from .master_helpers import get_quotation_pdf_context_extras, get_pdf_selected_terms
     context.update(get_quotation_pdf_context_extras())
@@ -8566,6 +8569,8 @@ def quotation_pdf(request, pk):
         logger.warning(f"Error formatting date: {e}")
         formatted_date = timezone.now().strftime('%d/%m/%Y')
     
+    from .cover_render import consumer_display_name as _consumer_display_name
+
     context = {
         'quotation': quotation,
         'quotation_date': date_value,  # Pass date object for template
@@ -8582,6 +8587,7 @@ def quotation_pdf(request, pk):
         'after_discount_amount': after_discount_amount,
         'representatives': reps,
         'terms_with_yellow': terms_with_yellow,  # Set of term IDs with yellow background
+        'consumer_display_name': _consumer_display_name(quotation),
     }
     from .master_helpers import get_quotation_pdf_context_extras, get_pdf_selected_terms
     context.update(get_quotation_pdf_context_extras())
