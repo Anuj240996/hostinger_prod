@@ -264,18 +264,22 @@
     color: #666;
     margin-bottom: 0.5rem;
   }
-  /* Compact buttons for master list / term / bank cards */
+  /* Narrower width, taller height for master action buttons */
   .master-list-actions .btn,
   .master-list-edit .btn,
   .master-card .master-add-actions .btn,
   .term-card-actions .btn,
   .bank-card-actions .btn,
   .company-card-actions .btn {
-    padding: 0.15rem 0.45rem !important;
+    padding: 0.4rem 0.35rem !important;
     font-size: 0.72rem !important;
-    line-height: 1.2 !important;
+    line-height: 1.25 !important;
     border-radius: 4px !important;
-    min-height: 0 !important;
+    min-height: 34px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: fit-content !important;
+    white-space: nowrap !important;
   }
   .term-field-value {
     font-size: 0.95rem;
