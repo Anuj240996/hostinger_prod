@@ -1336,26 +1336,38 @@ document.addEventListener('DOMContentLoaded', function(){
           return;
         }
 
+        function readCsrf() {
+          if (typeof getCookie === 'function') {
+            var t = getCookie('csrftoken');
+            if (t) return t;
+          }
+          var el = document.querySelector('[name=csrfmiddlewaretoken]');
+          return el ? el.value : '';
+        }
+
         // disable while posting
         saveBtn.disabled = true;
 
         fetch("{% url 'quotation:add_other_item_api' %}", {
           method: 'POST',
           headers: {
-            'X-CSRFToken': csrftoken,
+            'X-CSRFToken': readCsrf(),
             'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
           },
           body: new URLSearchParams({ name: name })
         })
         .then(resp => {
-          saveBtn.disabled = false;
-          if (!resp.ok) {
-            return resp.json().then(j => { throw j; });
-          }
-          return resp.json();
+          return resp.json().then(function(j) {
+            if (!resp.ok || !j.success) throw j;
+            return j;
+          }).catch(function(parseErr) {
+            if (parseErr && parseErr.error) throw parseErr;
+            throw { error: 'Server error (' + resp.status + ')' };
+          });
         })
         .then(data => {
+          saveBtn.disabled = false;
           if (data.success) {
             // Append a new checkbox (checked)
             const id = data.id;

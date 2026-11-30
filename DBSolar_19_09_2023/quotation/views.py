@@ -8232,6 +8232,38 @@ def add_inverter_company_api(request):
 #     return render(request, 'quotation/create_quotation.html', context)
 
 
+def _pg_column_udt(table_name, column_name):
+    """Return Postgres udt_name for a public table column (e.g. bool, varbit)."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT c.udt_name
+            FROM information_schema.columns c
+            WHERE c.table_schema = 'public'
+              AND c.table_name = %s
+              AND c.column_name = %s
+            """,
+            [table_name, column_name],
+        )
+        row = cursor.fetchone()
+    return (row[0] or "").lower() if row else ""
+
+
+def _pg_bool_sql_and_param(udt_name, value):
+    """
+    Build a SQL placeholder + param for a boolean-like column that may be
+    boolean/bool or legacy bit / bit varying.
+    """
+    truthy = bool(value)
+    if udt_name in ("bool", "boolean"):
+        return "%s", truthy
+    if udt_name in ("bit", "varbit"):
+        # bit(1) / bit varying stored as '0'/'1'
+        return "%s::bit(1)", "1" if truthy else "0"
+    # Fallback: send Python bool (works for boolean; may need cast on odd schemas)
+    return "%s", truthy
+
+
 @require_POST
 def add_other_item_api(request):
     """
@@ -8239,60 +8271,95 @@ def add_other_item_api(request):
     Expects: POST 'name'
     Returns: JSON { success: True, id: ..., name: ... } or error
     """
-    name = request.POST.get('name', '').strip()
+    name = request.POST.get("name", "").strip()
     if not name:
-        return JsonResponse({'success': False, 'error': 'Name required'}, status=400)
-
-    # create or get existing
-    obj, created = OtherItem.objects.get_or_create(name=name)
-    return JsonResponse({'success': True, 'id': obj.id, 'name': obj.name, 'created': created})
+        return JsonResponse({"success": False, "error": "Name required"}, status=400)
+    try:
+        obj, created = OtherItem.objects.get_or_create(name=name)
+        return JsonResponse(
+            {"success": True, "id": obj.id, "name": obj.name, "created": created}
+        )
+    except Exception as e:
+        logger.exception("Error creating other item")
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 @require_POST
 def add_terms_condition_api(request):
-    content = request.POST.get('content', '').strip()
-    # Handle both 'true'/'false' strings and boolean values
-    has_yellow_background_str = request.POST.get('has_yellow_background', 'false')
-    has_yellow_background = has_yellow_background_str in ('true', 'True', '1', 1, True)
+    content = request.POST.get("content", "").strip()
+    has_yellow_background_str = request.POST.get("has_yellow_background", "false")
+    has_yellow_background = str(has_yellow_background_str).lower() in (
+        "true",
+        "1",
+        "yes",
+        "on",
+    )
 
     if not content:
-        return JsonResponse({'success': False, 'error': 'Content required'}, status=400)
+        return JsonResponse({"success": False, "error": "Content required"}, status=400)
 
-    # Handle bit varying columns using raw SQL to avoid type mismatch errors
     try:
+        # Prefer ORM when columns are real booleans (current production schema).
+        obj = TermsAndCondition.objects.create(
+            content=content,
+            has_yellow_background=has_yellow_background,
+            is_active=True,
+            show_in_quotation_form=True,
+            default_selected=False,
+        )
+        return JsonResponse(
+            {
+                "success": True,
+                "id": obj.id,
+                "content": obj.content,
+                "has_yellow_background": bool(obj.has_yellow_background),
+            }
+        )
+    except Exception as orm_err:
+        logger.warning("ORM term create failed (%s); trying typed raw insert", orm_err)
+
+    # Legacy / mixed schemas: insert with column-type-aware casts.
+    try:
+        table = TermsAndCondition._meta.db_table
+        yellow_udt = _pg_column_udt(table, "has_yellow_background")
+        active_udt = _pg_column_udt(table, "is_active")
+        show_udt = _pg_column_udt(table, "show_in_quotation_form")
+        default_udt = _pg_column_udt(table, "default_selected")
+
+        yellow_sql, yellow_param = _pg_bool_sql_and_param(yellow_udt, has_yellow_background)
+        active_sql, active_param = _pg_bool_sql_and_param(active_udt, True)
+        show_sql, show_param = _pg_bool_sql_and_param(show_udt, True)
+        default_sql, default_param = _pg_bool_sql_and_param(default_udt, False)
+
+        sql = f"""
+            INSERT INTO {table} (
+                content, has_yellow_background, is_active,
+                show_in_quotation_form, default_selected, created_at
+            )
+            VALUES (
+                %s, {yellow_sql}, {active_sql},
+                {show_sql}, {default_sql}, now()
+            )
+            RETURNING id
+        """
         with connection.cursor() as cursor:
-            # Insert using raw SQL with proper bit varying casting
-            cursor.execute("""
-                INSERT INTO quotation_termsandcondition (
-                    content, has_yellow_background, is_active,
-                    show_in_quotation_form, default_selected, created_at
-                )
-                VALUES (
-                    %s, (%s)::bit(1)::bit varying, B'1'::bit varying,
-                    B'1'::bit varying, B'0'::bit varying, now()
-                )
-                RETURNING id
-            """, [content, 1 if has_yellow_background else 0])
+            cursor.execute(
+                sql,
+                [content, yellow_param, active_param, show_param, default_param],
+            )
             new_id = cursor.fetchone()[0]
 
-        # Fetch the created object to return
-        obj = TermsAndCondition.objects.get(id=new_id)
-        # Convert bit varying to boolean for JSON response
-        # The BitVaryingBooleanField should handle this, but ensure we return boolean
-        has_yellow_value = bool(obj.has_yellow_background) if hasattr(obj,
-                                                                      'has_yellow_background') else has_yellow_background
-
-        return JsonResponse({
-            'success': True,
-            'id': obj.id,
-            'content': obj.content,
-            'has_yellow_background': has_yellow_value
-        })
+        return JsonResponse(
+            {
+                "success": True,
+                "id": new_id,
+                "content": content,
+                "has_yellow_background": has_yellow_background,
+            }
+        )
     except Exception as e:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.error(f"Error creating term and condition: {e}")
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+        logger.exception("Error creating term and condition")
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 # Alias for add_terms_api URL
@@ -8370,13 +8437,7 @@ def add_inverter_company_api(request):
     return JsonResponse({"success": True, "id": obj.id, "name": obj.name})
 
 
-@require_POST
-def add_other_item_api(request):
-    name = request.POST.get("name", "").strip()
-    if not name:
-        return JsonResponse({"success": False, "error": "Name required"}, status=400)
-    obj, created = OtherItem.objects.get_or_create(name=name)
-    return JsonResponse({"success": True, "id": obj.id, "name": obj.name, "created": created})
+# Note: canonical add_other_item_api is defined earlier (with error handling).
 
 #
 # def quotation_pdf(request, pk):
