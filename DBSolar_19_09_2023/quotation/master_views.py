@@ -12,13 +12,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from .models import (
-    InverterCapacity,
+    InverterCompany,
     OtherItem,
-    PanelCapacityWatt,
     PlantCapacity,
     QuotationBankDetail,
     QuotationMaster,
     Representative,
+    SolarPanelCompany,
     TermsAndCondition,
 )
 
@@ -276,56 +276,63 @@ def quotation_master(request):
                         'Cannot delete this plant capacity because quotations use it.',
                     )
 
-        elif action == 'save_panel_capacity_watt':
+        elif action == 'save_panel_company':
             item_id = request.POST.get('item_id')
-            capacity = (request.POST.get('capacity') or '').strip()
-            if not capacity:
-                messages.error(request, 'Panel capacity watt value is required.')
+            name = (request.POST.get('name') or '').strip()
+            if not name:
+                messages.error(request, 'Panel company name is required.')
             else:
                 try:
                     if item_id:
-                        item = get_object_or_404(PanelCapacityWatt, pk=item_id)
-                        item.capacity = capacity
+                        item = get_object_or_404(SolarPanelCompany, pk=item_id)
+                        item.name = name
                         item.save()
                     else:
-                        PanelCapacityWatt.objects.get_or_create(capacity=capacity)
-                    messages.success(request, 'Panel capacity watt saved.')
+                        SolarPanelCompany.objects.get_or_create(name=name)
+                    messages.success(request, 'Panel company saved.')
                 except Exception as exc:
-                    messages.error(request, f'Could not save panel capacity watt: {exc}')
+                    messages.error(request, f'Could not save panel company: {exc}')
 
-        elif action == 'delete_panel_capacity_watt':
+        elif action == 'delete_panel_company':
             item_id = request.POST.get('item_id')
             if item_id:
-                PanelCapacityWatt.objects.filter(pk=item_id).delete()
-                messages.success(request, 'Panel capacity watt deleted.')
+                try:
+                    SolarPanelCompany.objects.filter(pk=item_id).delete()
+                    messages.success(request, 'Panel company deleted.')
+                except ProtectedError:
+                    messages.error(
+                        request,
+                        'Cannot delete this panel company because quotations use it.',
+                    )
 
-        elif action == 'save_inverter_capacity':
+        elif action == 'save_inverter_company':
             item_id = request.POST.get('item_id')
-            raw = (request.POST.get('capacity') or '').strip()
-            if not raw:
-                messages.error(request, 'Inverter capacity is required.')
+            name = (request.POST.get('name') or '').strip()
+            if not name:
+                messages.error(request, 'Inverter company name is required.')
             else:
                 try:
-                    capacity = Decimal(raw)
-                except (InvalidOperation, ValueError):
-                    messages.error(request, 'Enter a valid inverter capacity number.')
-                else:
-                    try:
-                        if item_id:
-                            item = get_object_or_404(InverterCapacity, pk=item_id)
-                            item.capacity = capacity
-                            item.save()
-                        else:
-                            InverterCapacity.objects.get_or_create(capacity=capacity)
-                        messages.success(request, 'Inverter capacity saved.')
-                    except Exception as exc:
-                        messages.error(request, f'Could not save inverter capacity: {exc}')
+                    if item_id:
+                        item = get_object_or_404(InverterCompany, pk=item_id)
+                        item.name = name
+                        item.save()
+                    else:
+                        InverterCompany.objects.get_or_create(name=name)
+                    messages.success(request, 'Inverter company saved.')
+                except Exception as exc:
+                    messages.error(request, f'Could not save inverter company: {exc}')
 
-        elif action == 'delete_inverter_capacity':
+        elif action == 'delete_inverter_company':
             item_id = request.POST.get('item_id')
             if item_id:
-                InverterCapacity.objects.filter(pk=item_id).delete()
-                messages.success(request, 'Inverter capacity deleted.')
+                try:
+                    InverterCompany.objects.filter(pk=item_id).delete()
+                    messages.success(request, 'Inverter company deleted.')
+                except ProtectedError:
+                    messages.error(
+                        request,
+                        'Cannot delete this inverter company because quotations use it.',
+                    )
 
         elif action == 'save_other_item':
             item_id = request.POST.get('item_id')
@@ -391,40 +398,12 @@ def quotation_master(request):
                 pass
             return []
 
-    def _ensure_capacity_tables():
-        """Create panel/inv capacity tables if migration 0031 has not applied yet."""
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS quotation_panelcapacitywatt (
-                        id bigserial PRIMARY KEY,
-                        capacity varchar(50) NOT NULL UNIQUE
-                    )
-                    """
-                )
-                cursor.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS quotation_invertercapacity (
-                        id bigserial PRIMARY KEY,
-                        capacity numeric(6, 2) NOT NULL UNIQUE
-                    )
-                    """
-                )
-        except Exception:
-            try:
-                connection.rollback()
-            except Exception:
-                pass
-
-    _ensure_capacity_tables()
-
     terms = _safe_list(lambda: TermsAndCondition.objects.all(), 'id')
     banks = _safe_list(lambda: QuotationBankDetail.objects.filter(is_active=True), 'sort_order')
     all_banks = _safe_list(lambda: QuotationBankDetail.objects.all(), 'sort_order')
     plant_capacities = _safe_list(lambda: PlantCapacity.objects.all(), 'capacity')
-    panel_capacity_watts = _safe_list(lambda: PanelCapacityWatt.objects.all(), 'capacity')
-    inverter_capacities = _safe_list(lambda: InverterCapacity.objects.all(), 'capacity')
+    panel_companies = _safe_list(lambda: SolarPanelCompany.objects.all(), 'name')
+    inverter_companies = _safe_list(lambda: InverterCompany.objects.all(), 'name')
     other_items = _safe_list(lambda: OtherItem.objects.all(), 'name')
     representatives = _safe_list(lambda: Representative.objects.all(), 'name')
 
@@ -452,8 +431,8 @@ def quotation_master(request):
         'all_banks': all_banks,
         'bank_count': len(all_banks),
         'plant_capacities': plant_capacities,
-        'panel_capacity_watts': panel_capacity_watts,
-        'inverter_capacities': inverter_capacities,
+        'panel_companies': panel_companies,
+        'inverter_companies': inverter_companies,
         'other_items': other_items,
         'representatives': representatives,
     }

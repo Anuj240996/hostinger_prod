@@ -448,7 +448,7 @@
   <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
       <h3 class="mb-0">Quotation Master</h3>
-      <p class="text-muted mb-0">Manage company details, bank info, capacity lists, other items, contact persons, quotation templates, and terms for quotation forms &amp; PDF.</p>
+      <p class="text-muted mb-0">Manage company details, bank info, plant capacity, panel/inverter companies, other items, contact persons, quotation templates, and terms for quotation forms &amp; PDF.</p>
     </div>
     <a href="{% url 'user:control_panel_home' %}" class="btn btn-outline-secondary btn-sm">
       <i class="fas fa-arrow-left"></i> Back to Control Panel
@@ -758,20 +758,20 @@
     </div>
   </div>
 
-  <div class="card master-card" id="panel-capacity-watt-master-card">
-    <div class="card-header">Solar Panel Details — Panel Capacity Watt</div>
+  <div class="card master-card" id="panel-companies-master-card">
+    <div class="card-header">Solar Panel Details — Panel Companies</div>
     <div class="card-body">
-      <p class="master-section-hint">Values shown in Create Quotation → Solar Panel Details → Panel Capacity Watt dropdown.</p>
-      {% for item in panel_capacity_watts %}
-      <div class="master-list-card" id="panel-watt-card-{{ item.id }}">
+      <p class="master-section-hint">Checkbox companies shown in Create Quotation → Solar Panel Details → Add Panel Company.</p>
+      {% for item in panel_companies %}
+      <div class="master-list-card" id="panel-company-card-{{ item.id }}">
         <div class="master-list-view">
           <div class="master-list-row">
-            <div class="master-list-value">{{ item.capacity }}</div>
+            <div class="master-list-value">{{ item.name }}</div>
             <div class="master-list-actions">
-              <button type="button" class="btn btn-sm btn-primary" onclick="editMasterListCard('panel-watt-card-{{ item.id }}')">Update</button>
-              <form method="post" class="master-list-delete" onsubmit="return confirm('Delete this panel capacity watt?');">
+              <button type="button" class="btn btn-sm btn-primary" onclick="editMasterListCard('panel-company-card-{{ item.id }}')">Update</button>
+              <form method="post" class="master-list-delete" onsubmit="return confirm('Delete this panel company?');">
                 {% csrf_token %}
-                <input type="hidden" name="action" value="delete_panel_capacity_watt">
+                <input type="hidden" name="action" value="delete_panel_company">
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
               </form>
@@ -780,43 +780,43 @@
         </div>
         <form method="post" class="master-list-edit">
           {% csrf_token %}
-          <input type="hidden" name="action" value="save_panel_capacity_watt">
+          <input type="hidden" name="action" value="save_panel_company">
           <input type="hidden" name="item_id" value="{{ item.id }}">
           <div class="row g-2 align-items-end">
             <div class="col-md-6">
-              <label class="form-label small mb-1">Panel Capacity Watt</label>
-              <input type="text" name="capacity" class="form-control form-control-sm" value="{{ item.capacity }}" required>
+              <label class="form-label small mb-1">Panel Company Name</label>
+              <input type="text" name="name" class="form-control form-control-sm" value="{{ item.name }}" required>
             </div>
             <div class="col-md-6">
               <button type="submit" class="btn btn-sm btn-success">Save</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelMasterListEdit('panel-watt-card-{{ item.id }}')">Cancel</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelMasterListEdit('panel-company-card-{{ item.id }}')">Cancel</button>
             </div>
           </div>
         </form>
       </div>
       {% empty %}
-      <p class="text-muted mb-2">No panel capacity watt values yet. Click Add Panel Capacity Watt.</p>
+      <p class="text-muted mb-2">No panel companies yet. Click Add Panel Company.</p>
       {% endfor %}
       <div class="master-add-actions">
-        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addPanelWattModal">Add Panel Capacity Watt</button>
+        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addPanelCompanyModal">Add Panel Company</button>
       </div>
     </div>
   </div>
 
-  <div class="card master-card" id="inverter-capacity-master-card">
-    <div class="card-header">Inverter — Inv Capacity kW</div>
+  <div class="card master-card" id="inverter-companies-master-card">
+    <div class="card-header">Inverter — Inverter Companies</div>
     <div class="card-body">
-      <p class="master-section-hint">Values shown in Create Quotation → Inverter → Inv Capacity kW dropdown.</p>
-      {% for item in inverter_capacities %}
-      <div class="master-list-card" id="inv-capacity-card-{{ item.id }}">
+      <p class="master-section-hint">Checkbox companies shown in Create Quotation → Inverter → Add Inverter Company.</p>
+      {% for item in inverter_companies %}
+      <div class="master-list-card" id="inv-company-card-{{ item.id }}">
         <div class="master-list-view">
           <div class="master-list-row">
-            <div class="master-list-value">{{ item.capacity }} kW</div>
+            <div class="master-list-value">{{ item.name }}</div>
             <div class="master-list-actions">
-              <button type="button" class="btn btn-sm btn-primary" onclick="editMasterListCard('inv-capacity-card-{{ item.id }}')">Update</button>
-              <form method="post" class="master-list-delete" onsubmit="return confirm('Delete this inverter capacity?');">
+              <button type="button" class="btn btn-sm btn-primary" onclick="editMasterListCard('inv-company-card-{{ item.id }}')">Update</button>
+              <form method="post" class="master-list-delete" onsubmit="return confirm('Delete this inverter company?');">
                 {% csrf_token %}
-                <input type="hidden" name="action" value="delete_inverter_capacity">
+                <input type="hidden" name="action" value="delete_inverter_company">
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
               </form>
@@ -825,25 +825,25 @@
         </div>
         <form method="post" class="master-list-edit">
           {% csrf_token %}
-          <input type="hidden" name="action" value="save_inverter_capacity">
+          <input type="hidden" name="action" value="save_inverter_company">
           <input type="hidden" name="item_id" value="{{ item.id }}">
           <div class="row g-2 align-items-end">
             <div class="col-md-6">
-              <label class="form-label small mb-1">Inv Capacity (kW)</label>
-              <input type="number" step="0.01" min="0" name="capacity" class="form-control form-control-sm" value="{{ item.capacity }}" required>
+              <label class="form-label small mb-1">Inverter Company Name</label>
+              <input type="text" name="name" class="form-control form-control-sm" value="{{ item.name }}" required>
             </div>
             <div class="col-md-6">
               <button type="submit" class="btn btn-sm btn-success">Save</button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelMasterListEdit('inv-capacity-card-{{ item.id }}')">Cancel</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelMasterListEdit('inv-company-card-{{ item.id }}')">Cancel</button>
             </div>
           </div>
         </form>
       </div>
       {% empty %}
-      <p class="text-muted mb-2">No inverter capacities yet. Click Add Inv Capacity.</p>
+      <p class="text-muted mb-2">No inverter companies yet. Click Add Inverter Company.</p>
       {% endfor %}
       <div class="master-add-actions">
-        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addInvCapacityModal">Add Inv Capacity</button>
+        <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addInverterCompanyModal">Add Inverter Company</button>
       </div>
     </div>
   </div>
@@ -1107,20 +1107,20 @@
   </div>
 </div>
 
-<!-- Add Panel Capacity Watt Modal -->
-<div class="modal fade" id="addPanelWattModal" tabindex="-1" aria-hidden="true">
+<!-- Add Panel Company Modal -->
+<div class="modal fade" id="addPanelCompanyModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form method="post">
         {% csrf_token %}
-        <input type="hidden" name="action" value="save_panel_capacity_watt">
+        <input type="hidden" name="action" value="save_panel_company">
         <div class="modal-header">
-          <h5 class="modal-title">Add Panel Capacity Watt</h5>
+          <h5 class="modal-title">Add Panel Company</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <label class="form-label small mb-1">Panel Capacity Watt</label>
-          <input type="text" name="capacity" class="form-control form-control-sm" placeholder="e.g. 540" required>
+          <label class="form-label small mb-1">Panel Company Name</label>
+          <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Waaree" required>
         </div>
         <div class="modal-footer justify-content-center">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -1131,20 +1131,20 @@
   </div>
 </div>
 
-<!-- Add Inv Capacity Modal -->
-<div class="modal fade" id="addInvCapacityModal" tabindex="-1" aria-hidden="true">
+<!-- Add Inverter Company Modal -->
+<div class="modal fade" id="addInverterCompanyModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <form method="post">
         {% csrf_token %}
-        <input type="hidden" name="action" value="save_inverter_capacity">
+        <input type="hidden" name="action" value="save_inverter_company">
         <div class="modal-header">
-          <h5 class="modal-title">Add Inv Capacity kW</h5>
+          <h5 class="modal-title">Add Inverter Company</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <label class="form-label small mb-1">Inv Capacity (kW)</label>
-          <input type="number" step="0.01" min="0" name="capacity" class="form-control form-control-sm" placeholder="e.g. 3.30" required>
+          <label class="form-label small mb-1">Inverter Company Name</label>
+          <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Growatt" required>
         </div>
         <div class="modal-footer justify-content-center">
           <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
