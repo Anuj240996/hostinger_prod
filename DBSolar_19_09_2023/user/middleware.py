@@ -10,13 +10,7 @@ from .permission_map import (
     PORTAL_URLS_ANY,
     required_permission,
 )
-from .permissions import (
-    attach_cp_nav_grants,
-    has_cp_operation,
-    has_portal_access,
-    has_nav_url_access,
-    is_registered_menu_url,
-)
+from .permissions import has_cp_operation, has_portal_access, has_nav_url_access
 
 # Solar CRM menu URLs: if staff lacks CP grant, send them to Staff Dashboard
 SOLAR_CRM_MENU_URL_NAMES = frozenset(
@@ -54,8 +48,6 @@ class CPPermissionMiddleware:
         # Only enforce for authenticated users (login_required handles others).
         user = getattr(request, "user", None)
         if user and getattr(user, "is_authenticated", False):
-            # Cache granted menu URL names for this request (sidebar + URL gates).
-            attach_cp_nav_grants(user)
             if not getattr(user, "is_superuser", False):
                 # Consumer / customer portal users: do not apply staff CP gates
                 if not getattr(user, "is_staff", False):
@@ -99,15 +91,9 @@ class CPPermissionMiddleware:
                         if portal and not has_portal_access(user, portal):
                             return HttpResponseForbidden("Access denied (portal).")
 
-                # Module/operation checks (not for the four dashboard landing URLs — access is CP portal/nav).
-                # Registered CP menu/submenu URLs are already gated by has_nav_url_access above;
-                # do not also require legacy module ops or CP checkboxes alone would not open pages.
+                # Module/operation checks (not for the four dashboard landing URLs — access is CP portal/nav)
                 perm = required_permission(url_name, request)
-                if (
-                    perm
-                    and url_name not in DASHBOARD_SUBMODULE_URL_NAMES
-                    and not is_registered_menu_url(url_name)
-                ):
+                if perm and url_name not in DASHBOARD_SUBMODULE_URL_NAMES:
                     module, operation = perm
                     if not has_cp_operation(user, module, operation):
                         return HttpResponseForbidden("Access denied (permission).")

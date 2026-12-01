@@ -35,13 +35,6 @@ def _registered_menu_url_names() -> frozenset:
     return frozenset(s.url_name for s in all_nav_specs() if s.url_name)
 
 
-def is_registered_menu_url(url_name: str) -> bool:
-    """True if url_name is a Control Panel nav/submenu URL."""
-    if not url_name:
-        return False
-    return url_name in _registered_menu_url_names()
-
-
 def has_portal_access(user, portal_name: str) -> bool:
     """
     Portal access is separate from module permissions.
@@ -103,30 +96,6 @@ def has_cp_module_view(user, module_name: str) -> bool:
     return has_cp_operation(user, module_name, "view")
 
 
-def attach_cp_nav_grants(user) -> frozenset:
-    """
-    Load granted CP nav url_names once per request and cache on the user.
-    Empty frozenset means staff has no menu grants (deny-all for registered menus).
-    """
-    if not user or isinstance(user, AnonymousUser) or not getattr(user, "is_authenticated", False):
-        return frozenset()
-    cached = getattr(user, "_cp_granted_url_names", None)
-    if cached is not None:
-        return cached
-    if getattr(user, "is_superuser", False) or not getattr(user, "is_staff", False):
-        # Superuser / consumer: marker None means "do not use grant set"
-        user._cp_granted_url_names = None
-        return frozenset()
-    urls = CPUserNavAccess.objects.filter(
-        user_id=user.id,
-        granted=True,
-        nav_item__is_active=True,
-    ).values_list("nav_item__url_name", flat=True)
-    granted = frozenset(u for u in urls if u)
-    user._cp_granted_url_names = granted
-    return granted
-
-
 def has_nav_url_access(user, url_name: str) -> bool:
     """
     Per-page/submodule access check against Control Panel nav grants.
@@ -154,18 +123,14 @@ def has_nav_url_access(user, url_name: str) -> bool:
     if url_name == "main_project_dashboard":
         return True
 
-    registered = (
-        url_name in DASHBOARD_SUBMODULE_URL_NAMES or url_name in _registered_menu_url_names()
+    nav_ids = list(
+        CPNavItem.objects.filter(url_name=url_name, is_active=True).values_list("id", flat=True)
     )
-    if registered:
-        # Prefer per-request grant cache (attached by middleware)
-        cached = getattr(user, "_cp_granted_url_names", None)
-        if cached is not None:
-            return url_name in cached
-        nav_ids = list(
-            CPNavItem.objects.filter(url_name=url_name, is_active=True).values_list("id", flat=True)
-        )
+
+    # Dashboard landings and all other registered CP menu URLs need a grant
+    if url_name in DASHBOARD_SUBMODULE_URL_NAMES or url_name in _registered_menu_url_names():
         if not nav_ids:
+            # Menu exists in registry but no DB row / no grant yet → hide for staff
             return False
         return CPUserNavAccess.objects.filter(
             user=user,
