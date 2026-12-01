@@ -245,35 +245,30 @@
                                    {% if user|has_url_permission:"detect_barcodes-search_results" or user.is_superuser %}
                                       <li><a href="{% url 'detect_barcodes-search_results' %}" class="{% active_link 'detect_barcodes-search_results' 'active' %}"><i class="nav-icon fas fa-search"></i> Search</a></li>
                                    {% endif %}
-                                   {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
-                                      {% if user|has_url_permission:"generate_barcodes-generate_barcodes" or user.is_superuser %}
-                                         <li><a href="{% url 'generate_barcodes-generate_barcodes' %}" class="{% active_link 'generate_barcodes-generate_barcodes' 'active' %}"><i class="nav-icon fas fa-qrcode"></i> Generate Barcode</a></li>
-                                         <li><a href="{% url 'detect_barcodes-edit_barcode' %}" class="{% active_link 'detect_barcodes-edit_barcode' 'active' %}"><i class="nav-icon fas fa-edit"></i> Edit Barcode</a></li>
-                                      {% endif %}
+                                   {% if user|has_url_permission:"generate_barcodes-generate_barcodes" or user.is_superuser %}
+                                      <li><a href="{% url 'generate_barcodes-generate_barcodes' %}" class="{% active_link 'generate_barcodes-generate_barcodes' 'active' %}"><i class="nav-icon fas fa-qrcode"></i> Generate Barcode</a></li>
                                    {% endif %}
-                                   {% if user.is_authenticated and user|user_in_group:"SuperAdmin" %}
-                                      {% if user|has_url_permission:"detect_barcodes-delete_barcode" or user.is_superuser %}
-                                         <li>
-                                            <a href="{% url 'detect_barcodes-delete_barcode' %}">
-                                            <i class="nav-icon fas fa-trash-alt"></i>
-                                            <span> Delete Barcode</span>
-                                            </a>
-                                         </li>
-                                      {% endif %}
+                                   {% if user|has_url_permission:"detect_barcodes-delete_barcode" or user.is_superuser %}
+                                      <li>
+                                         <a href="{% url 'detect_barcodes-delete_barcode' %}">
+                                         <i class="nav-icon fas fa-trash-alt"></i>
+                                         <span> Delete Barcode</span>
+                                         </a>
+                                      </li>
                                    {% endif %}
                                 </ul>
                               </li>
                            {% endif %}
-                            <!-- Vendor -->
+                            <!-- Solar Pump -->
                            {% if user|has_url_permission:"solar_pump_entry" or user|has_url_permission:"controller_entry" or user.is_superuser %}
-                              <li class="submenu {% active_link 'solar_pump_entry' 'active' %} {% active_link 'vendor-list' 'active' %}">
+                              <li class="submenu {% active_link 'solar_pump_entry' 'active' %} {% active_link 'controller_entry' 'active' %}">
                                 <a href="#"><i class="nav-icon fas fa-water"></i> <span> Solar Pump</span> <span class="menu-arrow"></span></a>
                                 <ul>
                                    {% if user|has_url_permission:"solar_pump_entry" or user.is_superuser %}
-                                      <li><a href="{% url 'solar_pump_entry' %}" class="{% active_link 'new-vendor' 'active' %}"><i class="nav-icon fas fa-plus-circle"></i> Add New Solar Pump</a></li>
+                                      <li><a href="{% url 'solar_pump_entry' %}" class="{% active_link 'solar_pump_entry' 'active' %}"><i class="nav-icon fas fa-plus-circle"></i> Add New Solar Pump</a></li>
                                    {% endif %}
                                    {% if user|has_url_permission:"controller_entry" or user.is_superuser %}
-                                      <li><a href="{% url 'controller_entry' %}" class="{% active_link 'new-vendor' 'active' %}"><i class="nav-icon fas fa-cogs"></i> Add Controller</a></li>
+                                      <li><a href="{% url 'controller_entry' %}" class="{% active_link 'controller_entry' 'active' %}"><i class="nav-icon fas fa-cogs"></i> Add Controller</a></li>
                                    {% endif %}
                                 </ul>
                               </li>
@@ -292,10 +287,8 @@
                                    {% if user|has_url_permission:"customer-search_results" or user.is_superuser %}
                                       <li><a href="{% url 'customer-search_results' %}" class="{% active_link 'customer-search_results' 'active' %}"><i class="nav-icon fas fa-search"></i> Search</a></li>
                                    {% endif %}
-                                   {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
-                                      {% if user|has_url_permission:"customer-edit_meters" or user.is_superuser %}
-                                         <li><a href="{% url 'customer-edit_meters' %}" class="{% active_link 'customer-edit_meters' 'active' %}"><i class="nav-icon fas fa-trash-alt"></i> Delete Meters</a></li>
-                                      {% endif %}
+                                   {% if user|has_url_permission:"customer-edit_meters" or user.is_superuser %}
+                                      <li><a href="{% url 'customer-edit_meters' %}" class="{% active_link 'customer-edit_meters' 'active' %}"><i class="nav-icon fas fa-trash-alt"></i> Delete Meters</a></li>
                                    {% endif %}
                                 </ul>
                               </li>
@@ -310,10 +303,8 @@
                                       <li><a href="{% url 'customer-MSEB' %}?mode=new"><i class="nav-icon fas fa-plus-circle"></i> New entry</a></li>
                                       <li><a href="{% url 'customer-MSEB' %}?mode=in_progress"><i class="nav-icon fas fa-spinner"></i> In progress</a></li>
                                    {% endif %}
-                                   {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
-                                      {% if user|has_url_permission:"customer-Update_MSEB" or user.is_superuser %}
-                                         <li><a href="{% url 'customer-MSEB' %}?mode=update"><i class="nav-icon fas fa-edit"></i> Update</a></li>
-                                      {% endif %}
+                                   {% if user|has_url_permission:"customer-Update_MSEB" or user.is_superuser %}
+                                      <li><a href="{% url 'customer-MSEB' %}?mode=update"><i class="nav-icon fas fa-edit"></i> Update</a></li>
                                    {% endif %}
                                    {% if user|has_url_permission:"customer-complete_MSEB" or user.is_superuser %}
                                       <li><a href="{% url 'customer-MSEB' %}?mode=completed"><i class="nav-icon fas fa-check-circle"></i> Completed</a></li>
@@ -623,6 +614,103 @@
                            {% endif %}
                            {% if user|has_url_permission:"customer-search_by_staff" or user.is_superuser %}
                            <li><a href="{% url 'customer-search_by_staff' %}"><i class="nav-icon fas fa-search" aria-hidden="true"></i> Cons. SearchBy Staff</a></li>
+                           {% endif %}
+                        </ul>
+                     </li>
+                     {% endif %}
+
+                     {# Project Details (Stockist): same CP nav grants as regular staff sidebar #}
+                     {% if user|has_url_permission:"promote_page" or user|has_url_permission:"detect_barcodes-detect_barcodes" or user|has_url_permission:"detect_barcodes-detect_inverter" or user|has_url_permission:"detect_barcodes-search_results" or user|has_url_permission:"generate_barcodes-generate_barcodes" or user|has_url_permission:"detect_barcodes-delete_barcode" or user|has_url_permission:"solar_pump_entry" or user|has_url_permission:"controller_entry" or user|has_url_permission:"customer-meters" or user|has_url_permission:"customer-display_meters" or user|has_url_permission:"customer-search_results" or user|has_url_permission:"customer-edit_meters" or user|has_url_permission:"customer-MSEB" or user|has_url_permission:"customer-complete_MSEB" or user|has_url_permission:"customer-Update_MSEB" or user|has_url_permission:"customer-Site_Inspection_Details" or user|has_url_permission:"customer-display_Site_Inspection" or user.is_superuser %}
+                     <li class="submenu {% active_link 'promote_page' 'active' %} {% active_link 'detect_barcodes-detect_barcodes' %} {% active_link 'detect_barcodes-detect_inverter' 'active' %} {% active_link 'detect_barcodes-search_results' 'active' %} {% active_link 'generate_barcodes-generate_barcodes' 'active' %} {% active_link 'customer-meters' 'active' %} {% active_link 'customer-display_meters' 'active' %} {% active_link 'customer-MSEB' 'active' %} {% active_link 'customer-Site_Inspection_Details' 'active' %}">
+                        <a href="#"><i class="nav-icon fas fa-project-diagram" aria-hidden="true"></i> <span> Project Details</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                           {% if user|has_url_permission:"promote_page" or user|has_url_permission:"detect_barcodes-detect_barcodes" or user|has_url_permission:"detect_barcodes-detect_inverter" or user|has_url_permission:"detect_barcodes-search_results" or user|has_url_permission:"generate_barcodes-generate_barcodes" or user|has_url_permission:"detect_barcodes-delete_barcode" or user.is_superuser %}
+                           <li class="submenu">
+                              <a href="#"><i class="nav-icon fas fa-barcode"></i> <span> Barcode</span> <span class="menu-arrow"></span></a>
+                              <ul>
+                                 {% if user|has_url_permission:"promote_page" or user.is_superuser %}
+                                 <li><a href="{% url 'promote_page' %}"><i class="nav-icon fas fa-bullhorn"></i> Promote Barcode</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"detect_barcodes-detect_barcodes" or user.is_superuser %}
+                                 <li><a href="#" data-toggle="modal" data-target="#solarPanelModal"><i class="nav-icon fas fa-solar-panel"></i> Solar Module Panel</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"detect_barcodes-detect_inverter" or user.is_superuser %}
+                                 <li><a href="#" data-toggle="modal" data-target="#InverterModal"><i class="nav-icon fas fa-microchip"></i> Inverter</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"detect_barcodes-search_results" or user.is_superuser %}
+                                 <li><a href="{% url 'detect_barcodes-search_results' %}"><i class="nav-icon fas fa-search"></i> Search</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"generate_barcodes-generate_barcodes" or user.is_superuser %}
+                                 <li><a href="{% url 'generate_barcodes-generate_barcodes' %}"><i class="nav-icon fas fa-qrcode"></i> Generate Barcode</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"detect_barcodes-delete_barcode" or user.is_superuser %}
+                                 <li><a href="{% url 'detect_barcodes-delete_barcode' %}"><i class="nav-icon fas fa-trash-alt"></i> Delete Barcode</a></li>
+                                 {% endif %}
+                              </ul>
+                           </li>
+                           {% endif %}
+                           {% if user|has_url_permission:"solar_pump_entry" or user|has_url_permission:"controller_entry" or user.is_superuser %}
+                           <li class="submenu">
+                              <a href="#"><i class="nav-icon fas fa-water"></i> <span> Solar Pump</span> <span class="menu-arrow"></span></a>
+                              <ul>
+                                 {% if user|has_url_permission:"solar_pump_entry" or user.is_superuser %}
+                                 <li><a href="{% url 'solar_pump_entry' %}"><i class="nav-icon fas fa-plus-circle"></i> Add New Solar Pump</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"controller_entry" or user.is_superuser %}
+                                 <li><a href="{% url 'controller_entry' %}"><i class="nav-icon fas fa-cogs"></i> Add Controller</a></li>
+                                 {% endif %}
+                              </ul>
+                           </li>
+                           {% endif %}
+                           {% if user|has_url_permission:"customer-meters" or user|has_url_permission:"customer-display_meters" or user|has_url_permission:"customer-search_results" or user|has_url_permission:"customer-edit_meters" or user.is_superuser %}
+                           <li class="submenu">
+                              <a href="#"><i class="nav-icon fas fa-tachometer-alt"></i> <span> Net Meters Details</span> <span class="menu-arrow"></span></a>
+                              <ul>
+                                 {% if user|has_url_permission:"customer-meters" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-meters' %}"><i class="nav-icon fas fa-plus-circle" aria-hidden="true"></i> Add Meters Details</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"customer-display_meters" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-display_meters' %}"><i class="nav-icon fas fa-list-alt" aria-hidden="true"></i> Display Meters Details</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"customer-search_results" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-search_results' %}"><i class="nav-icon fas fa-search" aria-hidden="true"></i> Search</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"customer-edit_meters" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-edit_meters' %}"><i class="nav-icon fas fa-trash-alt" aria-hidden="true"></i> Delete Meters</a></li>
+                                 {% endif %}
+                              </ul>
+                           </li>
+                           {% endif %}
+                           {% if user|has_url_permission:"customer-MSEB" or user|has_url_permission:"customer-complete_MSEB" or user|has_url_permission:"customer-Update_MSEB" or user.is_superuser %}
+                           <li class="submenu">
+                              <a href="#"><i class="nav-icon fas fa-bolt"></i> <span> MSEB Records Details</span> <span class="menu-arrow"></span></a>
+                              <ul>
+                                 {% if user|has_url_permission:"customer-MSEB" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-MSEB' %}"><i class="nav-icon fas fa-layer-group" aria-hidden="true"></i> MSEB (all modes)</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"customer-complete_MSEB" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-MSEB' %}?mode=completed"><i class="nav-icon fas fa-clipboard-check" aria-hidden="true"></i> Completed list</a></li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"customer-Update_MSEB" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-MSEB' %}?mode=update"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Update MSEB</a></li>
+                                 {% endif %}
+                              </ul>
+                           </li>
+                           {% endif %}
+                           {% if user|has_url_permission:"customer-Site_Inspection_Details" or user|has_url_permission:"customer-display_Site_Inspection" or user.is_superuser %}
+                           <li class="submenu">
+                              <a href="#"><i class="nav-icon fas fa-clipboard-check"></i> <span> Site Inspection Report</span> <span class="menu-arrow"></span></a>
+                              <ul>
+                                 {% if user|has_url_permission:"customer-Site_Inspection_Details" or user.is_superuser %}
+                                 <li class="{% active_link 'customer-Site_Inspection_Details' 'active' %}">
+                                    <a href="{% url 'customer-Site_Inspection_Details' %}"><i class="nav-icon fas fa-file-signature" aria-hidden="true"></i> Enter Inspection Report</a>
+                                 </li>
+                                 {% endif %}
+                                 {% if user|has_url_permission:"customer-display_Site_Inspection" or user.is_superuser %}
+                                 <li><a href="{% url 'customer-Site_Inspection_Details' %}?mode=view"><i class="nav-icon fas fa-list-alt" aria-hidden="true"></i> Display Inspection Reports</a></li>
+                                 {% endif %}
+                              </ul>
+                           </li>
                            {% endif %}
                         </ul>
                      </li>
@@ -1040,10 +1128,10 @@
                            </li>
                            {% endif %}
 
-                           <!-- MSEB Records -->
+                           <!-- MSEB Records Details -->
                            {% if user|has_url_permission:"customer-MSEB" or user|has_url_permission:"customer-complete_MSEB" or user|has_url_permission:"customer-Update_MSEB" or user.is_superuser %}
                            <li class="submenu">
-                              <a href="#"><i class="nav-icon fas fa-bolt"></i> <span> MSEB Records</span> <span class="menu-arrow"></span></a>
+                              <a href="#"><i class="nav-icon fas fa-bolt"></i> <span> MSEB Records Details</span> <span class="menu-arrow"></span></a>
                               <ul>
                                  {% if user|has_url_permission:"customer-MSEB" or user.is_superuser %}
                                  <li><a href="{% url 'customer-MSEB' %}"><i class="nav-icon fas fa-layer-group" aria-hidden="true"></i> MSEB (all modes)</a></li>

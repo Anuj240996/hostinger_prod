@@ -60,7 +60,7 @@ COPY entrypoint.sh /app/entrypoint.sh
 RUN sed -i 's/\r$//' /app/entrypoint.sh || true; \
     chmod +x /app/entrypoint.sh || true; \
     ls -la /app/entrypoint.sh /app/gunicorn_wsgi.py /app/fix_startup_migrations.py || true; \
-    echo "Build includes entrypoint auto-v8 promote-required-count-20261201b"
+    echo "Build includes entrypoint auto-v8 cp-project-details-menu-20261201a"
 
 # Expose port (map host 8001->8000 in EasyPanel if V1 already uses host :8000)
 EXPOSE 8000

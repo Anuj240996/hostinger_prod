@@ -35,6 +35,13 @@ def _registered_menu_url_names() -> frozenset:
     return frozenset(s.url_name for s in all_nav_specs() if s.url_name)
 
 
+def is_registered_menu_url(url_name: str) -> bool:
+    """True if url_name is a Control Panel nav/submenu URL."""
+    if not url_name:
+        return False
+    return url_name in _registered_menu_url_names()
+
+
 def has_portal_access(user, portal_name: str) -> bool:
     """
     Portal access is separate from module permissions.
