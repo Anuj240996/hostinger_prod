@@ -2,6 +2,7 @@
 {% block title %}Order Page{% endblock %}
 {% load static %}
 {% load group_filters %}
+{% load permission_filters %}
 {% block content %}
 <style>
     html,
@@ -343,7 +344,7 @@
                                             <th scope="col" class="text-center">Link Status</th>
                                             <th scope="col" class="text-center">Attached Doc</th>
 
-                                            {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
+                                            {% if user.is_superuser or user|has_module_operation:"customer:edit" %}
                                             <th class="text-center">Action</th>
                                             {% endif %}
                                             <th scope="col">MSEB Status</th>
@@ -463,19 +464,14 @@
                                             </td>
                                             <!--                                   <td class="text-right">-->
 
-                                            {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
+                                            {% if user.is_superuser or user|has_module_operation:"customer:edit" %}
                                             <td class="text-left">
                                                 <div class="actions text-center">
-                                                    <a href="{% url 'customer-customer-update' Cust.Cust_id %}" class="btn btn-sm bg-success-light mr-2">
+                                                    <a href="{% url 'customer-customer-update' Cust.Cust_id %}" class="btn btn-sm bg-success-light mr-2" title="Edit Consumer">
                                                         <i class="fas fa-pen"></i>
                                                     </a>
-                                                    <!--                                             <a href="#" class="btn btn-sm bg-danger-light">-->
-                                                    <!--                                             <i class="fas fa-trash"></i>-->
-                                                    <!--                                             </a>-->
                                                 </div>
                                             </td>
-
-
                                             {% endif %}
                                             <td>
                                                 {% if Cust.mseb_data.exists %}
