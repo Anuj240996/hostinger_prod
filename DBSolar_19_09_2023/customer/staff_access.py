@@ -6,15 +6,23 @@ from django.core.exceptions import ObjectDoesNotExist
 from .models import Customer
 
 
-def is_associate_staff(user):
-    if not getattr(user, "is_authenticated", False) or not user.is_staff:
-        return False
-    prof = None
+def _staff_department(user):
+    if not getattr(user, "is_authenticated", False) or not getattr(user, "is_staff", False):
+        return None
     try:
         prof = user.profile
     except ObjectDoesNotExist:
-        prof = None
-    return bool(prof and getattr(prof, "department", None) == "Associate")
+        return None
+    return getattr(prof, "department", None) if prof else None
+
+
+def is_associate_staff(user):
+    return _staff_department(user) == "Associate"
+
+
+def is_stockist_staff(user):
+    """True for staff with Profile.department == 'Stockist'."""
+    return _staff_department(user) == "Stockist"
 
 
 def associate_consumer_user_ids(user):
@@ -78,6 +86,7 @@ def customer_queryset_for_request(user):
     """
     Base Customer queryset for list / dashboard / PDF views.
     - Superuser (staff): all customers
+    - Stockist (staff): all customers (no Engg_Assign / Assoc_Assign filter)
     - Associate (staff): only customers where Assoc_Assign == user
     - Other staff: only customers where Engg_Assign == user
     - Non-staff: all customers (legacy behaviour for shared templates)
@@ -87,6 +96,8 @@ def customer_queryset_for_request(user):
     if user.is_superuser and user.is_staff:
         return Customer.objects.all()
     if user.is_staff:
+        if is_stockist_staff(user):
+            return Customer.objects.all()
         if is_associate_staff(user):
             return Customer.objects.filter(Assoc_Assign_id=user.id)
         return Customer.objects.filter(Engg_Assign_id=user.id)
