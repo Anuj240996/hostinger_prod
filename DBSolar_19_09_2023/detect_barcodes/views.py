@@ -5583,6 +5583,10 @@ def save_selected_serials(request):
     customer_id = request.POST.get('customer_id')
     company_name = (request.POST.get('company_name') or '').strip()
     wattage = (request.POST.get('wattage') or '').strip()
+    try:
+        posted_required = int(request.POST.get('required_count') or 0)
+    except (TypeError, ValueError):
+        posted_required = 0
 
     if not serial_ids:
         return JsonResponse({'success': False, 'message': 'No serial numbers selected'})
@@ -5600,12 +5604,57 @@ def save_selected_serials(request):
             'message': 'Customer has no linked user (new_customer). Cannot assign barcodes.',
         })
 
+    # Resolve product + pending required qty from first selected serial (previous count logic).
+    try:
+        first_serial = PurchaseSerial.objects.select_related('stock', 'stock__subcategory').get(
+            id=int(serial_ids[0])
+        )
+    except Exception:
+        return JsonResponse({'success': False, 'message': 'Invalid serial selection'})
+
+    first_subcat = ''
+    if first_serial.stock is not None and getattr(first_serial.stock, 'subcategory', None) is not None:
+        first_subcat = (first_serial.stock.subcategory.name or '').strip()
+    if first_subcat == 'Solar Module Panels':
+        product_name_expected = 'SolarPanel'
+        required_total = customer.qunt_solar or 0
+    elif first_subcat == 'Inverter':
+        product_name_expected = 'Inverter'
+        required_total = customer.qunt_inv or 0
+    else:
+        product_name_expected = first_subcat or 'SolarPanel'
+        required_total = posted_required or len(serial_ids)
+
+    already_saved = BarcodeImage.objects.filter(
+        AssignTo=assign_to_user,
+        product_name=product_name_expected,
+    ).count()
+    pending_required = max(0, int(required_total) - int(already_saved))
+
+    if pending_required <= 0:
+        return JsonResponse({
+            'success': False,
+            'message': f'Required {product_name_expected} quantity is already completed.',
+        })
+
+    # Previous UI rule: must select exactly the pending required count.
+    if len(serial_ids) != pending_required:
+        return JsonResponse({
+            'success': False,
+            'message': (
+                f'Please select exactly {pending_required} serial number(s). '
+                f'(Required: {required_total}, Already saved: {already_saved}, Pending: {pending_required})'
+            ),
+        })
+
     count = 0
     skipped = 0
     errors = []
     tz = pytz.timezone('Asia/Kolkata')
 
     for sid in serial_ids:
+        if count >= pending_required:
+            break
         try:
             serial_obj = PurchaseSerial.objects.select_related('stock', 'stock__subcategory').get(id=int(sid))
             serial_no = (serial_obj.serialNo or '').strip()
@@ -5627,7 +5676,7 @@ def save_selected_serials(request):
             elif subcat == 'Inverter':
                 product_name = 'Inverter'
             else:
-                product_name = subcat or 'SolarPanel'
+                product_name = subcat or product_name_expected
 
             file_saved_at = timezone.now().astimezone(tz)
 
@@ -5653,7 +5702,7 @@ def save_selected_serials(request):
                 pass
             continue
 
-    # After serials are saved, sync Result flags when counts match required qty.
+    # Previous Result milestone logic: mark complete only when assigned == required.
     if count > 0:
         try:
             from customer.models import Result
@@ -5670,25 +5719,19 @@ def save_selected_serials(request):
             ).count()
             required_inverter = customer.qunt_inv or 0
 
-            result_defaults = {
-                'consumer': customer.Comp_name,
-                'solar_panel': False,
-                'inverter': False,
-                'net_meter': False,
-                'mseb': False,
-                'solar_pump': False,
-                'inspection_report': False,
-                'controller': False,
-            }
-            # AssignTo_id may or may not exist depending on Result schema
-            try:
-                result_defaults['AssignTo_id'] = assign_to_user.id
-            except Exception:
-                pass
-
             result_obj, _created = Result.objects.get_or_create(
                 consumer_id_id=customer.Cust_id,
-                defaults=result_defaults,
+                defaults={
+                    'consumer': customer.Comp_name,
+                    'AssignTo_id': assign_to_user.id,
+                    'solar_panel': False,
+                    'inverter': False,
+                    'net_meter': False,
+                    'mseb': False,
+                    'solar_pump': False,
+                    'inspection_report': False,
+                    'controller': False,
+                },
             )
 
             if required_solar > 0 and assigned_solar == required_solar:
@@ -5720,6 +5763,18 @@ def save_selected_serials(request):
             'success': False,
             'message': msg,
             'saved_count': 0,
+            'skipped': skipped,
+            'errors': errors[:10],
+        })
+
+    if count != pending_required:
+        return JsonResponse({
+            'success': False,
+            'message': (
+                f'Saved {count} of {pending_required} required serial(s). '
+                + ('; '.join(errors[:3]) if errors else 'Please retry remaining.')
+            ),
+            'saved_count': count,
             'skipped': skipped,
             'errors': errors[:10],
         })

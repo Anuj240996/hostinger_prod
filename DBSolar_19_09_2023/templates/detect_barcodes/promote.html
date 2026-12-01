@@ -1314,69 +1314,78 @@
 {% endif %}
 
 <script>
-// ----------------- SETTINGS -----------------
-const requiredCount = {{ summary_required|default:0 }};  // number of allowed selections
+// ----------------- SETTINGS (previous required-count logic) -----------------
+// Allow only the remaining pending qty (required - already saved), not the full required total.
+const requiredTotal = {{ summary_required|default:0 }};
+const requiredCount = {{ summary_pending|default:0 }};
 const checkboxes = document.querySelectorAll('#serial-table .checkbox-input');
 const selectAll = document.getElementById('select-all-checkbox');
 
-// ----------------- STYLE TOGGLE -----------------
 function toggleRowColor(checkbox) {
     const row = checkbox.closest('tr');
+    if (!row) return;
     row.style.backgroundColor = checkbox.checked ? '#d3f4ff' : 'white';
 }
 
-// ----------------- CHECKBOX LIMIT HANDLING -----------------
 function updateCheckboxStates() {
     const checkedCount = document.querySelectorAll('#serial-table .checkbox-input:checked').length;
+    const maxSelect = Math.max(0, requiredCount);
 
     checkboxes.forEach(cb => {
         if (!cb.checked) {
-            cb.disabled = checkedCount >= requiredCount;
+            cb.disabled = maxSelect === 0 || checkedCount >= maxSelect;
         } else {
             cb.disabled = false;
         }
     });
 
-    // Update "Select All" state
-    selectAll.checked = checkedCount > 0 && checkedCount === checkboxes.length;
-    selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+    if (selectAll) {
+        // Select-all is "on" when pending required count is fully selected
+        selectAll.checked = maxSelect > 0 && checkedCount === maxSelect;
+        selectAll.indeterminate = checkedCount > 0 && checkedCount < maxSelect;
+        selectAll.disabled = maxSelect === 0;
+    }
 }
 
-// ----------------- INDIVIDUAL CHECKBOX HANDLERS -----------------
 checkboxes.forEach(cb => {
     cb.addEventListener('change', () => {
+        // Enforce max: if over limit, uncheck this one
+        const checkedCount = document.querySelectorAll('#serial-table .checkbox-input:checked').length;
+        if (cb.checked && requiredCount > 0 && checkedCount > requiredCount) {
+            cb.checked = false;
+            alert('You can select only ' + requiredCount + ' serial number(s) (pending required).');
+        }
         toggleRowColor(cb);
         updateCheckboxStates();
     });
 });
 
-// ----------------- SELECT ALL HEADER CHECKBOX -----------------
-selectAll.addEventListener('change', () => {
-    if (selectAll.checked) {
-        let selected = 0;
-        checkboxes.forEach(cb => {
-            if (selected < requiredCount) {
-                cb.checked = true;
-                selected++;
-            } else {
-                cb.checked = false;
-            }
-        });
-    } else {
-        checkboxes.forEach(cb => cb.checked = false);
-    }
+if (selectAll) {
+    selectAll.addEventListener('change', () => {
+        const maxSelect = Math.max(0, requiredCount);
+        if (selectAll.checked) {
+            let selected = 0;
+            checkboxes.forEach(cb => {
+                if (selected < maxSelect) {
+                    cb.checked = true;
+                    selected++;
+                } else {
+                    cb.checked = false;
+                }
+            });
+        } else {
+            checkboxes.forEach(cb => { cb.checked = false; });
+        }
+        checkboxes.forEach(cb => toggleRowColor(cb));
+        updateCheckboxStates();
+    });
+}
 
-    checkboxes.forEach(cb => toggleRowColor(cb));
-    updateCheckboxStates();
-});
-
-// ----------------- INIT STYLES -----------------
 document.addEventListener('DOMContentLoaded', function () {
     checkboxes.forEach(cb => toggleRowColor(cb));
     updateCheckboxStates();
 });
 
-// ----------------- SUBMIT LOGIC -----------------
 function submitSerials() {
     const form = document.getElementById("serial-form");
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -1386,19 +1395,29 @@ function submitSerials() {
 
     const companyNameInput = document.getElementById("company_name");
     const wattageInput = document.getElementById("wattage");
+    const companyName = companyNameInput ? companyNameInput.value.trim() : '';
+    const wattage = wattageInput ? wattageInput.value.trim() : '';
 
-    const companyName = companyNameInput ? companyNameInput.value : '';
-    const wattage = wattageInput ? wattageInput.value : '';
+    if (requiredCount <= 0) {
+        alert('Required quantity is already completed. No more serials needed.');
+        return;
+    }
 
     if (!serialIds.length) {
-        alert("Please select at least one serial number.");
+        alert('Please select serial numbers.');
+        return;
+    }
+
+    // Previous logic: must select exactly the pending required count
+    if (serialIds.length !== requiredCount) {
+        alert('Please select exactly ' + requiredCount + ' serial number(s). (Required: ' + requiredTotal + ', Pending: ' + requiredCount + ')');
         return;
     }
 
     if ((companyNameInput || wattageInput) && (!companyName || !wattage)) {
-        alert("Please fill in both Company Name and Wattage.");
-        if (!companyName) companyNameInput?.focus();
-        else wattageInput?.focus();
+        alert('Please fill in both Company Name and Wattage.');
+        if (!companyName) companyNameInput && companyNameInput.focus();
+        else wattageInput && wattageInput.focus();
         return;
     }
 
@@ -1406,40 +1425,33 @@ function submitSerials() {
     body.append('customer_id', customerId);
     body.append('company_name', companyName);
     body.append('wattage', wattage);
-    serialIds.forEach(function (id) {
-        body.append('serial_ids[]', id);
-    });
-    subcategories.forEach(function (sub) {
-        body.append('subcategory[]', sub);
-    });
+    body.append('required_count', String(requiredCount));
+    serialIds.forEach(function (id) { body.append('serial_ids[]', id); });
+    subcategories.forEach(function (sub) { body.append('subcategory[]', sub); });
 
     fetch("{% url 'save_selected_serials' %}", {
-        method: "POST",
+        method: 'POST',
         headers: {
-            "X-CSRFToken": csrfToken,
-            "Content-Type": "application/x-www-form-urlencoded",
-            "X-Requested-With": "XMLHttpRequest",
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest',
         },
         body: body,
     })
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            const saved = data.saved_count != null ? data.saved_count : serialIds.length;
-            alert("Saved successfully! (" + saved + " serial number(s))");
-            const sub = subcategories[0] || '';
-            const stocks = new URLSearchParams(window.location.search).getAll('stocks');
-            let url = `/detect_barcodes/promote/?customer=${encodeURIComponent(customerId)}`;
-            if (sub) url += `&subcategory=${encodeURIComponent(sub)}`;
-            stocks.forEach(function (s) { url += `&stocks=${encodeURIComponent(s)}`; });
-            window.location.href = url;
+            alert('Saved successfully!');
+            // Same redirect pattern as previous logic
+            window.location.href = '/detect_barcodes/promote/?customer=' + encodeURIComponent(customerId) +
+                (subcategories[0] ? ('&subcategory=' + encodeURIComponent(subcategories[0])) : '');
         } else {
-            alert("Error saving: " + (data.message || 'Unknown error'));
+            alert('Error saving: ' + (data.message || 'Unknown error'));
         }
     })
     .catch(error => {
-        console.error("Error submitting serials:", error);
-        alert("An error occurred while saving.");
+        console.error('Error submitting serials:', error);
+        alert('An error occurred while saving.');
     });
 }
 </script>
