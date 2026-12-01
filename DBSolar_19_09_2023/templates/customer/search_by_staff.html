@@ -1,5 +1,6 @@
 {% extends 'partials/base.html' %}
 {% load static %}
+{% load permission_filters %}
 {% block content %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
@@ -47,7 +48,7 @@
                   <div class="row mb-1">
                      <div class="col-md-12">
                           <div class="checkbox-column" style="padding: 12px 20px;">
-                              {% if user.is_superuser %}
+                              {% if user.is_superuser or user|is_stockist_staff %}
                                 <label><b>Search Staff / Consumer / Associate</b></label><br><br>
                                 <label class="checkbox-label" style="display:inline-flex;align-items:center;margin-right:28px;">
                                     <input type="radio" class="checkbox-input" name="search_by" value="staff" id="radio_1"{% if search_by == 'staff' or not search_by %} checked{% endif %} style="display:inline-block;width:18px;height:18px;margin-right:8px;">
@@ -66,7 +67,7 @@
                      </div>
                   </div>
                   <div class="card-footer">
-                  {% if user.is_superuser %}
+                  {% if user.is_superuser or user|is_stockist_staff %}
                   <div id="filter-staff" class="search-filter-panel"{% if search_by != "staff" %} style="display:none;"{% endif %}>
                    <div class="form-group row">
                       <label for="staff_assignee" class="col-sm-2 col-form-label"><b>Select Staff to Search:</b></label>
@@ -199,7 +200,7 @@
                            </tr>
                         </thead>
                         <tbody style="text-align:center;">
-                           {% if user.is_authenticated and user.is_staff and user.is_superuser %}
+                           {% if user.is_authenticated and user.is_staff and user.is_superuser or user|is_stockist_staff %}
                            {% for i in customer %}
                            <tr>
                               <td>{{forloop.counter}}</td>
@@ -221,30 +222,29 @@
                            {% endfor %}
                            {% else %}
                            {% for i in customer %}
-                           {% if i.AssignTo == user %}
                            <tr>
                               <td>{{forloop.counter}}</td>
                               <td>{{i.Cust_id}}</td>
                               <td>{{i.Comp_name}}</td>
                               <td>{{i.phone}}</td>
+                              <td>{{i.Plant_Capacity}} Kw</td>
                               <td>{{i.City}}</td>
                               <td>{{i.po_date}}</td>
-<!--                              <td>{{i.AssignTo.first_name}} {{i.AssignTo.last_name}}</td>-->
+                              <td>{{i.Cust_type}}</td>
                                <td>
-                                   {% if i.Engg_Assign.first_name and i.Engg_Assign.last_name %}
-                                        {{ i.Engg_Assign.first_name }} {{ i.Engg_Assign.last_name }}
+                                   {% if i.Engg_Assign %}
+                                        {{ i.Engg_Assign.get_full_name|default:i.Engg_Assign.username }}
                                     {% else %}
-                                        Admin
+                                        —
                                     {% endif %}
                                </td>
                            </tr>
-                           {% endif %}
                            {% empty %}
                            <tr>
                               <td colspan="9" style="color: red;">No consumer records found for selected criteria.</td>
                            </tr>
                            {% endfor %}
-                           {% endif%}
+                           {% endif %}
                         </tbody>
                      </table>
                   </div>

@@ -50,7 +50,11 @@ from django.shortcuts import render, get_object_or_404
 from django.contrib.auth import get_user, logout, login
 from .decorators import auth_users, allowed_users
 from django.contrib import messages
-from .staff_access import associate_users_for_quotation_dropdown, customer_queryset_for_request
+from .staff_access import (
+    associate_users_for_quotation_dropdown,
+    customer_queryset_for_request,
+    is_stockist_staff,
+)
 
 
 def _resolve_quotation_id_from_request(request):
@@ -4616,9 +4620,11 @@ def search(request):
     search_by = 'staff'  # Default to 'staff' when the page is loaded for the first time
     staff_list = User.objects.filter(is_staff=True)
     associate_list = associate_users_for_quotation_dropdown(request.user)
+    stockist_user = is_stockist_staff(request.user)
 
-    if not request.user.is_superuser:
-        staff_list = staff_list.filter(id=request.user.id)  # Filter staff_list based on the logged-in user
+    # Stockist sees full staff list (same as superuser). Other non-superuser staff see only themselves.
+    if not request.user.is_superuser and not stockist_user:
+        staff_list = staff_list.filter(id=request.user.id)
 
     staff_assignee_id = None
     staff_assignee = None  # Initialize staff_assignee as None
@@ -4638,7 +4644,11 @@ def search(request):
             report_filter = request.POST.get('report_filter', 'all')  # Get the selected filter option
             status_filter = request.POST.get('status_filter', '')  # Get the selected status filter option
 
-            customer = Customer.objects.all()  # Get all fire reports initially
+            # Stockist / superuser: start from all consumers. Other staff: own Engg_Assign only.
+            if request.user.is_superuser or stockist_user:
+                customer = Customer.objects.all()
+            else:
+                customer = Customer.objects.filter(Engg_Assign_id=request.user.id)
 
             if staff_assignee_id and staff_assignee_id != 'all':
                 staff_assignee = User.objects.get(pk=staff_assignee_id)
@@ -4688,9 +4698,13 @@ def search(request):
             status_filter = request.POST.get('status_filter', '')  # Get status_filter for consumer search
             customer = Customer.objects.none()
             if consumer_search_data:
-                customer = Customer.objects.filter(
+                if request.user.is_superuser or stockist_user:
+                    customer = Customer.objects.all()
+                else:
+                    customer = Customer.objects.filter(Engg_Assign_id=request.user.id)
+                customer = customer.filter(
                     Q(Comp_name__icontains=consumer_search_data) |
-                    # Q(phone=consumer_search_data) |
+                    Q(phone__icontains=consumer_search_data) |
                     Q(City__icontains=consumer_search_data)
                 )
                 # Apply status_filter based on the selected option
@@ -4715,6 +4729,7 @@ def search(request):
         'search_performed': search_performed,
         'notification1': notification1,
         'count1': count1,
+        'is_stockist_user': stockist_user,
     }
     return render(request, 'customer/search_by_staff.html', context)
 
