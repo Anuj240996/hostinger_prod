@@ -496,26 +496,38 @@
                      <!--                      <li class="{% active_link 'firereport-task' 'active' %}">-->
                      <!--                          <a href="{% url 'customer-consumer_list' %}"><i class="nav-icon fa fa-tasks" aria-hidden="true"></i><span> Consumer List</span></a>-->
                      <!--                      </li>-->
+                     {% if user|has_url_permission:"detect_barcodes-search" or user|has_url_permission:"edit_pdf" or user|has_url_permission:"customer-consumer_list" or user.is_superuser %}
                      <li class="submenu {% active_link 'dashboard-customers' 'active' %} {% active_link 'user-add' 'active' %} {% active_link 'dashboard-customers' 'active' %}">
                         <a href="#"><i class="nav-icon fa fa-list-ul" aria-hidden="true"></i> <span> Report </span> <span class="menu-arrow"></span></a>
                         <ul>
+                           {% if user|has_url_permission:"detect_barcodes-search" or user.is_superuser %}
                            <li><a href="{% url 'detect_barcodes-search' %}"><i class="nav-icon fas fa-barcode" aria-hidden="true"></i> Barcode Print</a></li>
-                           {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
+                           {% endif %}
+                           {% if user|has_url_permission:"edit_pdf" or user.is_superuser %}
                            <li><a href="{% url 'edit_pdf' %}"><i class="fa fa-users"></i> <span> Employee List</span> </a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"customer-consumer_list" or user.is_superuser %}
                            <li><a href="{% url 'customer-consumer_list' %}"><i class="nav-icon fas fa-list-alt" aria-hidden="true"></i> Consumer List </a></li>
                            {% endif %}
                         </ul>
                      </li>
+                     {% endif %}
+                     {% if user|has_url_permission:"dashboard-notification" or user|has_url_permission:"dashboard-staff_Send_Notification" or user|has_url_permission:"dashboard-consumer_Send_Notification" or user.is_superuser %}
                      <li class="submenu {% active_link 'dashboard-notification' 'active' %} {% active_link 'dashboard-staff_Send_Notification' 'active' %} {% active_link 'dashboard-consumer_Send_Notification' 'active' %}">
                         <a href="#"><i class="nav-icon fas fa-bell" aria-hidden="true"></i> <span> Notification</span> <span class="menu-arrow"></span></a>
                         <ul>
+                           {% if user|has_url_permission:"dashboard-notification" or user.is_superuser %}
                            <li><a href="{% url 'dashboard-notification' %}"><i class="nav-icon fas fa-bell"></i> <span> View Notification</span> </a></li>
-                           {% if user.is_authenticated and user|user_in_group:"Cust_user" %}
+                           {% endif %}
+                           {% if user|has_url_permission:"dashboard-staff_Send_Notification" or user.is_superuser %}
                            <li><a href="{% url 'dashboard-staff_Send_Notification' %}"><i class="nav-icon fa fa-envelope" aria-hidden="true"></i> <span> Send Staff Notification</span> </a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"dashboard-consumer_Send_Notification" or user.is_superuser %}
                            <li><a href="{% url 'dashboard-consumer_Send_Notification' %}"><i class="nav-icon fa fa-envelope" aria-hidden="true"></i> <span> Send Consumer Notification</span> </a></li>
                            {% endif %}
                         </ul>
                      </li>
+                     {% endif %}
                      <li class="{% active_link 'firereport-changePassword' 'active' %}">
                         <a href="{% url 'firereport-changePassword' %}"><i class="nav-icon fas fa-lock-open" aria-hidden="true"></i> <span> Change Password</span> </a>
                      </li>
@@ -830,9 +842,9 @@
                      {% endif %}
 
 
-                     {% if user|has_url_permission:"firereport-assignRequest" or user|has_url_permission:"firereport-newRequest" or user|has_url_permission:"firereport-allRequest" or user.is_superuser %}
+                     {% if user|has_url_permission:"firereport-assignRequest" or user|has_url_permission:"firereport-newRequest" or user|has_url_permission:"firereport-teamontheway" or user|has_url_permission:"firereport-workinprogress" or user|has_url_permission:"firereport-completeRequest" or user|has_url_permission:"firereport-allRequest" or user|has_url_permission:"firereport-dateReport" or user|has_url_permission:"firereport-search" or user.is_superuser %}
                      <li class="submenu {% active_link 'firereport-newRequest' %} {% active_link 'firereport-assignRequest' 'active' %} {% active_link 'firereport-teamontheway' 'active' %} {% active_link 'firereport-workinprogress' 'active' %} {% active_link 'firereport-completeRequest' 'active' %} {% active_link 'firereport-allRequest' 'active' %} {% active_link 'firereport-dateReport' 'active' %} {% active_link 'firereport-search' 'active' %}">
-                        <a href="{% url 'customer-Comm_Cust' %}"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> <span> Consumer Complaint</span> <span class="menu-arrow"></span></a>
+                        <a href="#"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> <span> Complaint</span> <span class="menu-arrow"></span></a>
                         <ul>
                            {% if user|has_url_permission:"firereport-assignRequest" or user.is_superuser %}
                            <li><a href="{% url 'firereport-assignRequest' %}"> <i class="fa fa-arrow-circle-right" aria-hidden="true"></i> Assigned Request</a></li>
@@ -1013,27 +1025,46 @@
                      </li>
                      {% endif %}
 
-                     {% if user|has_url_permission:"quotation:create_quotation" or user|has_url_permission:"quotation:quotation_list" or user.is_superuser %}
-                     <li class="submenu {% active_link 'quotation:create_quotation' 'active' %} {% active_link 'quotation:quotation_list' 'active' %}">
-                        <a href="#"><i class="nav-icon fa fa-tasks" aria-hidden="true"></i> <span> Quotation</span> <span class="menu-arrow"></span></a>
+                     {# Lead CRM / Solar CRM — only CP-selected items #}
+                     {% if user|has_url_permission:"dashboard" or user|has_url_permission:"lead_list" or user|has_url_permission:"pipeline" or user|has_url_permission:"survey_list" or user|has_url_permission:"quotation_list" or user|has_url_permission:"revenue" or user|has_url_permission:"analytics" or user|has_url_permission:"team:team" or user|has_url_permission:"settings" or user.is_superuser %}
+                     <li class="submenu {% if '/new-lead/' in request.path %}active{% endif %}">
+                        <a href="#"><i class="nav-icon fas fa-bullseye"></i> <span> Lead CRM</span> <span class="menu-arrow"></span></a>
                         <ul>
-                           {% if user|has_url_permission:"quotation:create_quotation" or user.is_superuser %}
-                           <li>
-                              <a href="#" data-toggle="modal" data-target="#quotationModal">
-                                 <i class="nav-icon fa fa-plus" aria-hidden="true"></i> Add Quotation
-                              </a>
-                           </li>
+                           <li><a href="{% url 'main_project_dashboard' %}"><i class="nav-icon fas fa-tachometer-alt"></i> Staff Dashboard</a></li>
+                           {% if user|has_url_permission:"dashboard" or user.is_superuser %}
+                           <li><a href="{% url 'dashboard' %}"><i class="nav-icon fas fa-tachometer-alt"></i> CRM Dashboard</a></li>
                            {% endif %}
-                           {% if user|has_url_permission:"quotation:quotation_list" or user.is_superuser %}
-                           <li><a href="{% url 'quotation:quotation_list' %}"><i class="nav-icon fa fa-list-ul" aria-hidden="true"></i> Quotation List</a></li>
+                           {% if user|has_url_permission:"lead_list" or user.is_superuser %}
+                           <li><a href="{% url 'lead_list' %}"><i class="nav-icon fas fa-users"></i> Leads</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"pipeline" or user.is_superuser %}
+                           <li><a href="{% url 'pipeline' %}"><i class="nav-icon fas fa-chart-line"></i> Pipeline</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"survey_list" or user.is_superuser %}
+                           <li><a href="{% url 'survey_list' %}"><i class="nav-icon fas fa-hard-hat"></i> Site Surveys</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"quotation_list" or user.is_superuser %}
+                           <li><a href="{% url 'quotation_list' %}"><i class="nav-icon fas fa-file-invoice"></i> Quotations</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"revenue" or user.is_superuser %}
+                           <li><a href="{% url 'revenue' %}"><i class="nav-icon fas fa-dollar-sign"></i> Revenue</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"analytics" or user.is_superuser %}
+                           <li><a href="{% url 'analytics' %}"><i class="nav-icon fas fa-chart-pie"></i> Analytics</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"team:team" or user.is_superuser %}
+                           <li><a href="{% url 'team:team' %}"><i class="nav-icon fas fa-users-cog"></i> Sales Team</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"settings" or user.is_superuser %}
+                           <li><a href="{% url 'settings' %}"><i class="nav-icon fas fa-cog"></i> Settings</a></li>
                            {% endif %}
                         </ul>
                      </li>
                      {% endif %}
 
-                     {% if user|has_url_permission:"customer-view_all_cust" or user|has_url_permission:"customer-cust" or user.is_superuser %}
+                     {% if user|has_url_permission:"customer-view_all_cust" or user|has_url_permission:"customer-cust" or user|has_url_permission:"customer-update_company_name" or user|has_url_permission:"customer-change_staff" or user|has_url_permission:"customer-search_by_staff" or user.is_superuser %}
                      <li class="submenu {% active_link 'customer-view_all_cust' 'active' %} {% active_link 'customer-Comm_Cust' 'active' %} {% active_link 'customer-cust' 'active' %} {% active_link 'customer-Govt_Cust' 'active' %}">
-                        <a href="{% url 'customer-cust' %}"><i class="nav-icon fas fa-users" aria-hidden="true"></i> <span> Consumer</span> <span class="menu-arrow"></span></a>
+                        <a href="#"><i class="nav-icon fas fa-users" aria-hidden="true"></i> <span> Consumer</span> <span class="menu-arrow"></span></a>
                         <ul>
                            {% if user|has_url_permission:"customer-cust" or user.is_superuser %}
                            <li><a href="#" data-toggle="modal" data-target="#myModal"><i class="nav-icon fas fa-user-plus" aria-hidden="true"></i> Add Consumer </a></li>
@@ -1276,9 +1307,9 @@
                         </ul>
                      </li>
                      {% endif %}
-                     {% if user|has_url_permission:"firereport-newRequest" or user|has_url_permission:"firereport-assignRequest" or user.is_superuser %}
+                     {% if user|has_url_permission:"firereport-newRequest" or user|has_url_permission:"firereport-assignRequest" or user|has_url_permission:"firereport-teamontheway" or user|has_url_permission:"firereport-workinprogress" or user|has_url_permission:"firereport-completeRequest" or user|has_url_permission:"firereport-allRequest" or user|has_url_permission:"firereport-reassignRequest" or user|has_url_permission:"firereport-dateReport" or user|has_url_permission:"firereport-search" or user.is_superuser %}
                      <li class="submenu {% active_link 'firereport-newRequest' %} {% active_link 'firereport-assignRequest' 'active' %} {% active_link 'firereport-teamontheway' 'active' %} {% active_link 'firereport-workinprogress' 'active' %} {% active_link 'firereport-completeRequest' 'active' %} {% active_link 'firereport-allRequest' 'active' %} {% active_link 'firereport-dateReport' 'active' %} {% active_link 'firereport-search' 'active' %}">
-                        <a href="{% url 'customer-Comm_Cust' %}"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> <span> Consumer Complaint</span> <span class="menu-arrow"></span></a>
+                        <a href="#"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> <span> Complaint</span> <span class="menu-arrow"></span></a>
                         <ul>
                            {% if user|has_url_permission:"firereport-newRequest" or user.is_superuser %}
                            <li><a href="{% url 'firereport-newRequest' %}"> <i class="nav-icon fas fa-envelope" aria-hidden="true"></i> New Request</a></li>
@@ -1329,21 +1360,38 @@
                        </ul>
                     </li>
                      {% endif %}
+                     {% if user|has_url_permission:"firereport-task" or user.is_superuser %}
+                     <li class="{% active_link 'firereport-task' 'active' %}">
+                        <a href="{% url 'firereport-task' %}"><i class="nav-icon fa fa-tasks" aria-hidden="true"></i><span> New Task</span></a>
+                     </li>
+                     {% endif %}
+                     {% if user|has_url_permission:"detect_barcodes-search" or user|has_url_permission:"edit_pdf" or user|has_url_permission:"customer-consumer_list" or user.is_superuser %}
+                     <li class="submenu">
+                        <a href="#"><i class="nav-icon fa fa-list-ul" aria-hidden="true"></i> <span> Report</span> <span class="menu-arrow"></span></a>
+                        <ul>
+                           {% if user|has_url_permission:"detect_barcodes-search" or user.is_superuser %}
+                           <li><a href="{% url 'detect_barcodes-search' %}"><i class="nav-icon fas fa-barcode" aria-hidden="true"></i> Barcode Print</a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"edit_pdf" or user.is_superuser %}
+                           <li><a href="{% url 'edit_pdf' %}"><i class="fa fa-users"></i> <span> Employee List</span></a></li>
+                           {% endif %}
+                           {% if user|has_url_permission:"customer-consumer_list" or user.is_superuser %}
+                           <li><a href="{% url 'customer-consumer_list' %}"><i class="nav-icon fas fa-list-alt" aria-hidden="true"></i> Consumer List</a></li>
+                           {% endif %}
+                        </ul>
+                     </li>
+                     {% endif %}
                      {% if user|has_url_permission:"dashboard-notification" or user.is_superuser %}
                      <li class="{% active_link 'dashboard-notification' %}">
                         <a href="{% url 'dashboard-notification' %}"><i class="fas fa-bell"></i> <span> View Notification</span> </a>
                      </li>
                      {% endif %}
-                     {% if user|has_url_permission:"firereport-changePassword" or user.is_superuser %}
                      <li class="{% active_link 'firereport-changePassword' %}">
                         <a href="{% url 'firereport-changePassword' %}"><i class="fas fa-lock-open" aria-hidden="true"></i> <span> Change Password</span> </a>
                      </li>
-                     {% endif %}
-                     {% if user|has_url_permission:"user-logout" or user.is_superuser %}
                      <li class="{% active_link 'user-logout' %}">
                         <a href="{% url 'user-logout' %}"><i class='nav-icon fas fa-sign-out-alt' aria-hidden="true"></i> <span> Logout </span></a>
                      </li>
-                     {% endif %}
                   </ul>
                </div>
             </div>

@@ -2,9 +2,26 @@
 Template tags for checking module permissions
 """
 from django import template
-from user.permissions import has_cp_module_view, has_cp_operation, has_portal_access, has_nav_url_access
+from user.permissions import (
+    has_cp_module_view,
+    has_cp_operation,
+    has_portal_access,
+    has_nav_url_access,
+    is_registered_menu_url,
+)
 
 register = template.Library()
+
+# Always available in the sidebar for signed-in staff (not CP-gated).
+_MENU_ALWAYS_ALLOW = frozenset(
+    {
+        "user-logout",
+        "user-login",
+        "user:no_access",
+        "no_access",
+        "firereport-changePassword",
+    }
+)
 
 
 @register.filter(name='has_module_permission')
@@ -67,10 +84,25 @@ def is_associate_staff_filter(user):
 @register.filter(name="has_url_permission")
 def has_url_permission_filter(user, url_name: str):
     """
-    Check if user has access to a specific url_name/menu submodule.
-    Usage: {% if user|has_url_permission:"customer-view_all_cust" %}
+    Sidebar/menu visibility against Control Panel nav grants.
+
+    For staff: only registered CP menu URLs with an explicit grant show.
+    Unregistered url_names must NOT open menus for all staff (deny).
+    Middleware still uses has_nav_url_access for non-menu page access.
     """
     try:
+        if not user or not getattr(user, "is_authenticated", False):
+            return False
+        if getattr(user, "is_superuser", False):
+            return True
+        if url_name in _MENU_ALWAYS_ALLOW:
+            return True
+        # Consumers are not CP-gated for their portal menus
+        if not getattr(user, "is_staff", False):
+            return has_nav_url_access(user, url_name)
+        # Staff menus: deny anything not in the CP nav registry
+        if not is_registered_menu_url(url_name):
+            return False
         return has_nav_url_access(user, url_name)
     except Exception:
         return False
