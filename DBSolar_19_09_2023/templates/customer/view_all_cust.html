@@ -1319,11 +1319,25 @@
 
         fetch(qrUrlTemplate.replace('__ID__', custId), {
             credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            }
         })
             .then(function (resp) {
-                return resp.json().then(function (data) {
-                    if (!resp.ok) throw new Error(data.error || 'Failed to generate QR code.');
+                return resp.text().then(function (text) {
+                    var data = null;
+                    try {
+                        data = text ? JSON.parse(text) : {};
+                    } catch (parseErr) {
+                        if (resp.status === 401 || /<\s*!DOCTYPE|<\s*html/i.test(text || '')) {
+                            throw new Error('Your session has expired. Please refresh and log in again.');
+                        }
+                        throw new Error('Server returned an invalid response while generating QR code.');
+                    }
+                    if (!resp.ok) {
+                        throw new Error((data && data.error) || ('Failed to generate QR code (HTTP ' + resp.status + ').'));
+                    }
                     return data;
                 });
             })

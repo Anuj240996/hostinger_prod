@@ -2945,36 +2945,49 @@ def _apply_company_logo_to_qr_image(qr_img):
     """Clear QR center (white space), then overlay transparent logo artwork only."""
     from PIL import Image, ImageDraw
 
+    try:
+        # qrcode PilImage may expose mode as int (e.g. 1); normalize via PIL.
+        if hasattr(qr_img, 'get_image'):
+            base_src = qr_img.get_image()
+        else:
+            base_src = qr_img
+        base = base_src.convert('RGB') if getattr(base_src, 'mode', None) != 'RGB' else base_src.copy()
+    except Exception:
+        return qr_img
+
     logo_path = _resolve_mobile_qr_logo_path()
     if not logo_path:
-        return qr_img.convert('RGB') if qr_img.mode != 'RGB' else qr_img
+        return base
 
-    base = qr_img.convert('RGB')
-    qr_width, qr_height = base.size
-    resample = getattr(getattr(Image, 'Resampling', Image), 'LANCZOS', Image.LANCZOS)
+    try:
+        qr_width, qr_height = base.size
+        resample = getattr(getattr(Image, 'Resampling', Image), 'LANCZOS', Image.LANCZOS)
 
-    # White center space in QR; logo is smaller and has no background of its own.
-    clear_size = int(min(qr_width, qr_height) * 0.18)
-    pad = max(6, int(clear_size * 0.16))
-    clear_box = clear_size + (pad * 2)
-    clear_x = (qr_width - clear_box) // 2
-    clear_y = (qr_height - clear_box) // 2
+        # White center space in QR; logo is smaller and has no background of its own.
+        clear_size = int(min(qr_width, qr_height) * 0.18)
+        pad = max(6, int(clear_size * 0.16))
+        clear_box = clear_size + (pad * 2)
+        clear_x = (qr_width - clear_box) // 2
+        clear_y = (qr_height - clear_box) // 2
 
-    ImageDraw.Draw(base).rectangle(
-        (clear_x, clear_y, clear_x + clear_box, clear_y + clear_box),
-        fill='white',
-    )
+        ImageDraw.Draw(base).rectangle(
+            (clear_x, clear_y, clear_x + clear_box, clear_y + clear_box),
+            fill='white',
+        )
 
-    logo = _strip_flat_logo_background(Image.open(logo_path))
-    # Fill the white center square; do not change clear_box size above.
-    logo_max = int(clear_box * 0.92)
-    logo.thumbnail((logo_max, logo_max), resample)
+        logo = _strip_flat_logo_background(Image.open(logo_path))
+        # Fill the white center square; do not change clear_box size above.
+        logo_max = int(clear_box * 0.92)
+        logo.thumbnail((logo_max, logo_max), resample)
 
-    logo_w, logo_h = logo.size
-    logo_x = clear_x + ((clear_box - logo_w) // 2)
-    logo_y = clear_y + ((clear_box - logo_h) // 2)
-    base.paste(logo, (logo_x, logo_y), logo)
-    return base
+        logo_w, logo_h = logo.size
+        logo_x = clear_x + ((clear_box - logo_w) // 2)
+        logo_y = clear_y + ((clear_box - logo_h) // 2)
+        base.paste(logo, (logo_x, logo_y), logo)
+        return base
+    except Exception:
+        # Logo overlay is optional; never fail QR generation because of artwork.
+        return base
 
 
 def _build_customer_mobile_qr_data(cust):
@@ -3058,66 +3071,85 @@ def _mobile_qr_attachment_filename(qr_data):
     return f'DB_Solar_QR_{safe_name}_{qr_data["cust_id"]}.png'
 
 
-@login_required(login_url='user-login')
+def _json_login_required(view_func):
+    """Like login_required, but always return JSON for API/fetch callers."""
+    from functools import wraps
+
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        if not getattr(request.user, 'is_authenticated', False):
+            return JsonResponse(
+                {'error': 'Your session has expired. Please refresh and log in again.'},
+                status=401,
+            )
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
+
+
+@_json_login_required
 def generate_customer_mobile_qr(request, cust_id):
     """Generate QR with API token from auth_user login for mobile project list."""
-    cust = (
-        customer_queryset_for_request(request.user)
-        .filter(Cust_id=cust_id)
-        .first()
-    )
-    if not cust:
-        return JsonResponse({'error': 'Customer not found or access denied.'}, status=404)
+    try:
+        cust = (
+            customer_queryset_for_request(request.user)
+            .filter(Cust_id=cust_id)
+            .first()
+        )
+        if not cust:
+            return JsonResponse({'error': 'Customer not found or access denied.'}, status=404)
 
-    qr_data, error = _build_customer_mobile_qr_data(cust)
-    if error:
-        return JsonResponse({'error': error}, status=400)
+        qr_data, error = _build_customer_mobile_qr_data(cust)
+        if error:
+            return JsonResponse({'error': error}, status=400)
 
-    return JsonResponse({
-        'username': qr_data['username'],
-        'token': qr_data['token'],
-        'auth_user_id': qr_data['auth_user_id'],
-        'cust_id': qr_data['cust_id'],
-        'customer_name': qr_data['customer_name'],
-        'consumer_phone': qr_data['consumer_phone'],
-        'consumer_email': qr_data['consumer_email'],
-        'qr_image': qr_data['qr_image'],
-        'qr_payload': qr_data['qr_payload'],
-    })
+        return JsonResponse({
+            'username': qr_data['username'],
+            'token': qr_data['token'],
+            'auth_user_id': qr_data['auth_user_id'],
+            'cust_id': qr_data['cust_id'],
+            'customer_name': qr_data['customer_name'],
+            'consumer_phone': qr_data['consumer_phone'],
+            'consumer_email': qr_data['consumer_email'],
+            'qr_image': qr_data['qr_image'],
+            'qr_payload': qr_data['qr_payload'],
+        })
+    except Exception as exc:
+        return JsonResponse({'error': f'Failed to generate QR code: {exc}'}, status=500)
 
 
-@login_required(login_url='user-login')
+@_json_login_required
 @require_POST
 def send_customer_mobile_qr_email(request, cust_id):
     """Email the mobile app QR PNG as an attachment to the consumer."""
     from django.conf import settings
     from django.core.mail import EmailMessage
 
-    cust = (
-        customer_queryset_for_request(request.user)
-        .filter(Cust_id=cust_id)
-        .first()
-    )
-    if not cust:
-        return JsonResponse({'error': 'Customer not found or access denied.'}, status=404)
-
-    qr_data, error = _build_customer_mobile_qr_data(cust)
-    if error:
-        return JsonResponse({'error': error}, status=400)
-
-    to_email = (request.POST.get('email') or qr_data['consumer_email'] or '').strip()
-    if not to_email:
-        return JsonResponse(
-            {'error': 'Consumer email is not available. Please update the consumer email first.'},
-            status=400,
-        )
-
-    subject = f'DB SOLAR Mobile App QR - {qr_data["customer_name"]}'
-    body = _mobile_qr_email_body(qr_data)
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or settings.EMAIL_HOST_USER
-    filename = _mobile_qr_attachment_filename(qr_data)
-
     try:
+        cust = (
+            customer_queryset_for_request(request.user)
+            .filter(Cust_id=cust_id)
+            .first()
+        )
+        if not cust:
+            return JsonResponse({'error': 'Customer not found or access denied.'}, status=404)
+
+        qr_data, error = _build_customer_mobile_qr_data(cust)
+        if error:
+            return JsonResponse({'error': error}, status=400)
+
+        to_email = (request.POST.get('email') or qr_data['consumer_email'] or '').strip()
+        if not to_email:
+            return JsonResponse(
+                {'error': 'Consumer email is not available. Please update the consumer email first.'},
+                status=400,
+            )
+
+        subject = f'DB SOLAR Mobile App QR - {qr_data["customer_name"]}'
+        body = _mobile_qr_email_body(qr_data)
+        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', None) or settings.EMAIL_HOST_USER
+        filename = _mobile_qr_attachment_filename(qr_data)
+
         message = EmailMessage(subject, body, from_email, [to_email])
         message.attach(filename, qr_data['png_bytes'], 'image/png')
         message.send(fail_silently=False)
