@@ -1402,26 +1402,37 @@ function submitSerials() {
         return;
     }
 
+    const body = new URLSearchParams();
+    body.append('customer_id', customerId);
+    body.append('company_name', companyName);
+    body.append('wattage', wattage);
+    serialIds.forEach(function (id) {
+        body.append('serial_ids[]', id);
+    });
+    subcategories.forEach(function (sub) {
+        body.append('subcategory[]', sub);
+    });
+
     fetch("{% url 'save_selected_serials' %}", {
         method: "POST",
         headers: {
             "X-CSRFToken": csrfToken,
             "Content-Type": "application/x-www-form-urlencoded",
+            "X-Requested-With": "XMLHttpRequest",
         },
-        body: new URLSearchParams({
-            'serial_ids[]': serialIds,
-            'customer_id': customerId,
-            'subcategory[]': subcategories,
-            'company_name': companyName,
-            'wattage': wattage,
-        }),
+        body: body,
     })
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            alert("Saved successfully!");
-
-            window.location.href = `/detect_barcodes/promote/?customer=${customerId}&subcategory=${subcategories[0]}`;
+            const saved = data.saved_count != null ? data.saved_count : serialIds.length;
+            alert("Saved successfully! (" + saved + " serial number(s))");
+            const sub = subcategories[0] || '';
+            const stocks = new URLSearchParams(window.location.search).getAll('stocks');
+            let url = `/detect_barcodes/promote/?customer=${encodeURIComponent(customerId)}`;
+            if (sub) url += `&subcategory=${encodeURIComponent(sub)}`;
+            stocks.forEach(function (s) { url += `&stocks=${encodeURIComponent(s)}`; });
+            window.location.href = url;
         } else {
             alert("Error saving: " + (data.message || 'Unknown error'));
         }

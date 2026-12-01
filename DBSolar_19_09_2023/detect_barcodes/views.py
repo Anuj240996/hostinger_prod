@@ -5565,103 +5565,134 @@ def promote_view(request):
 
 @login_required
 def save_selected_serials(request):
-    if request.method == 'POST':
-        serial_ids = request.POST.getlist('serial_ids[]')
+    import logging
+    from django.db import connection
 
-        # If serial_ids list contains a single string with commas, split it
-        if len(serial_ids) == 1 and ',' in serial_ids[0]:
-            serial_ids = serial_ids[0].split(',')
+    logger = logging.getLogger(__name__)
 
-        customer_id = request.POST.get('customer_id')
-        subcategory_ids = request.POST.getlist('subcategory[]')
-        company_name = request.POST.get('company_name', '')
-        wattage = request.POST.get('wattage', '')
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'POST required'}, status=405)
 
+    # Accept both serial_ids[] (JS) and serial_ids (form); handle comma-joined values.
+    serial_ids = request.POST.getlist('serial_ids[]') or request.POST.getlist('serial_ids')
+    if len(serial_ids) == 1 and ',' in (serial_ids[0] or ''):
+        serial_ids = [p.strip() for p in serial_ids[0].split(',') if p.strip()]
+    else:
+        serial_ids = [str(p).strip() for p in serial_ids if str(p).strip()]
+
+    customer_id = request.POST.get('customer_id')
+    company_name = (request.POST.get('company_name') or '').strip()
+    wattage = (request.POST.get('wattage') or '').strip()
+
+    if not serial_ids:
+        return JsonResponse({'success': False, 'message': 'No serial numbers selected'})
+
+    try:
+        customer = Customer.objects.get(Cust_id=customer_id)
+    except Customer.DoesNotExist:
+        return JsonResponse({'success': False, 'message': 'Customer not found'})
+
+    assign_by = request.user.id
+    assign_to_user = customer.new_customer
+    if assign_to_user is None:
+        return JsonResponse({
+            'success': False,
+            'message': 'Customer has no linked user (new_customer). Cannot assign barcodes.',
+        })
+
+    count = 0
+    skipped = 0
+    errors = []
+    tz = pytz.timezone('Asia/Kolkata')
+
+    for sid in serial_ids:
         try:
-            customer = Customer.objects.get(Cust_id=customer_id)
-        except Customer.DoesNotExist:
-            return JsonResponse({'success': False, 'message': 'Customer not found'})
-
-        assign_by = request.user.id
-        assign_to_user = customer.new_customer
-
-        count = 0
-        for sid in serial_ids:
-            try:
-                sid = sid.strip()
-                serial_obj = PurchaseSerial.objects.get(id=int(sid))
-                stock = serial_obj.stock
-                subcat = stock.subcategory.name.strip() if stock.subcategory else ""
-
-                if subcat == 'Solar Module Panels':
-                    product_name = 'SolarPanel'
-                elif subcat == 'Inverter':
-                    product_name = 'Inverter'
-                else:
-                    product_name = subcat
-
-                tz = pytz.timezone('Asia/Kolkata')
-                file_saved_at = timezone.now().astimezone(tz)
-
-                BarcodeImage.objects.create(
-                    barcode_data=serial_obj.serialNo,
-                    file_saved_at=file_saved_at,
-                    company=customer.Comp_name,
-                    AssignTo=assign_to_user,
-                    AssignBy=assign_by,
-                    product_name=product_name,
-                    company_name=company_name,
-                    wattage=wattage,
-                    stock=serial_obj.stock  # ✅ store stock_id reference
-
-                )
-
-                count += 1
-
-            except Exception as e:
-                print(f"Error processing serial id {sid}: {e}")
+            serial_obj = PurchaseSerial.objects.select_related('stock', 'stock__subcategory').get(id=int(sid))
+            serial_no = (serial_obj.serialNo or '').strip()
+            if not serial_no:
+                errors.append(f'id {sid}: empty serial number')
                 continue
 
-        # ----------------------------------------------------------------------
-        # ✅ After serials are saved, check strict equality for Solar + Inverter
-        # ----------------------------------------------------------------------
-        try:
-            from customer.models import Result  # adjust import to match your project
+            if BarcodeImage.objects.filter(barcode_data=serial_no).exists():
+                skipped += 1
+                continue
 
-            # ----- Count assigned products -----
+            stock = serial_obj.stock
+            subcat = ''
+            if stock is not None and getattr(stock, 'subcategory', None) is not None:
+                subcat = (stock.subcategory.name or '').strip()
+
+            if subcat == 'Solar Module Panels':
+                product_name = 'SolarPanel'
+            elif subcat == 'Inverter':
+                product_name = 'Inverter'
+            else:
+                product_name = subcat or 'SolarPanel'
+
+            file_saved_at = timezone.now().astimezone(tz)
+
+            BarcodeImage.objects.create(
+                barcode_data=serial_no,
+                barcode_type='Serial Number',
+                file_saved_at=file_saved_at,
+                company=customer.Comp_name,
+                AssignTo=assign_to_user,
+                AssignBy=assign_by,
+                product_name=product_name,
+                company_name=company_name,
+                wattage=wattage,
+                stock=serial_obj.stock,
+            )
+            count += 1
+        except Exception as e:
+            logger.exception('Error processing promote serial id %s', sid)
+            errors.append(f'id {sid}: {e}')
+            try:
+                connection.rollback()
+            except Exception:
+                pass
+            continue
+
+    # After serials are saved, sync Result flags when counts match required qty.
+    if count > 0:
+        try:
+            from customer.models import Result
+
             assigned_solar = BarcodeImage.objects.filter(
                 AssignTo=assign_to_user,
-                product_name="SolarPanel"
+                product_name='SolarPanel',
             ).count()
             required_solar = customer.qunt_solar or 0
 
             assigned_inverter = BarcodeImage.objects.filter(
                 AssignTo=assign_to_user,
-                product_name="Inverter"
+                product_name='Inverter',
             ).count()
             required_inverter = customer.qunt_inv or 0
 
-            # ----- Get or create Result row -----
-            result_obj, created = Result.objects.get_or_create(
+            result_defaults = {
+                'consumer': customer.Comp_name,
+                'solar_panel': False,
+                'inverter': False,
+                'net_meter': False,
+                'mseb': False,
+                'solar_pump': False,
+                'inspection_report': False,
+                'controller': False,
+            }
+            # AssignTo_id may or may not exist depending on Result schema
+            try:
+                result_defaults['AssignTo_id'] = assign_to_user.id
+            except Exception:
+                pass
+
+            result_obj, _created = Result.objects.get_or_create(
                 consumer_id_id=customer.Cust_id,
-                defaults={
-                    "consumer": customer.Comp_name,
-                    "AssignTo_id": assign_to_user.id,
-                    "solar_panel": False,
-                    "inverter": False,
-                    "net_meter": False,
-                    "mseb": False,
-                    "solar_pump": False,
-                    "inspection_report": False,
-                    "controller": False,
-                },
+                defaults=result_defaults,
             )
 
-            # ----- Update solar_panel flag only if assigned == required -----
             if required_solar > 0 and assigned_solar == required_solar:
                 result_obj.solar_panel = True
-
-            # ----- Update inverter flag only if assigned == required -----
             if required_inverter > 0 and assigned_inverter == required_inverter:
                 result_obj.inverter = True
 
@@ -5671,11 +5702,33 @@ def save_selected_serials(request):
                     from customer.release_agreement import ensure_release_agreement_for_customer
                     ensure_release_agreement_for_customer(customer, user=request.user)
                 except Exception as release_err:
-                    print(f"⚠️ Release agreement check failed for customer {customer_id}: {release_err}")
-
+                    logger.warning(
+                        'Release agreement check failed for customer %s: %s',
+                        customer_id,
+                        release_err,
+                    )
         except Exception as e:
-            print(f"⚠️ Error updating Result table for customer {customer_id}: {e}")
+            logger.warning('Error updating Result table for customer %s: %s', customer_id, e)
 
-        return JsonResponse({'success': True, 'saved_count': count})
+    if count == 0:
+        msg = 'No serials were saved.'
+        if skipped:
+            msg += f' {skipped} already exist.'
+        if errors:
+            msg += ' ' + '; '.join(errors[:3])
+        return JsonResponse({
+            'success': False,
+            'message': msg,
+            'saved_count': 0,
+            'skipped': skipped,
+            'errors': errors[:10],
+        })
+
+    return JsonResponse({
+        'success': True,
+        'saved_count': count,
+        'skipped': skipped,
+        'errors': errors[:10],
+    })
 
 
