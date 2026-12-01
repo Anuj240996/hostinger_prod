@@ -146,11 +146,12 @@
                     <div class="custom-control custom-checkbox">
                       <input type="checkbox" class="custom-control-input" id="overwrite" name="overwrite" value="1" checked>
                       <label class="custom-control-label" for="overwrite">
-                        Overwrite existing rights (recommended)
+                        Overwrite existing module rights (recommended)
                       </label>
                     </div>
                     <small class="text-muted d-block mt-2">
-                      If unchecked: only the checked boxes will be granted, nothing will be revoked.
+                      Menu / submenu checkboxes always save exactly as shown (unchecked items are removed from that staff login).
+                      If Overwrite is unchecked: only newly checked <em>module</em> rights are added; nothing module-related is revoked.
                     </small>
 
                     <div class="mt-3">
@@ -323,13 +324,14 @@
                                     <div class="custom-control custom-checkbox mb-2">
                                       <input type="checkbox"
                                              class="custom-control-input nav-checkbox nav-mod-{{ forloop.parentloop.parentloop.counter }}"
-                                             id="nav_{{ item.key }}"
-                                             name="nav_{{ item.key }}"
+                                             id="nav_{{ forloop.parentloop.parentloop.counter }}_{{ forloop.parentloop.counter }}_{{ forloop.counter }}"
+                                             name="nav_keys"
+                                             value="{{ item.key }}"
                                              {% if single_user %}
                                                {% if item.key in current_nav_grants %}checked{% endif %}
                                              {% endif %}
                                       >
-                                      <label class="custom-control-label" for="nav_{{ item.key }}">
+                                      <label class="custom-control-label" for="nav_{{ forloop.parentloop.parentloop.counter }}_{{ forloop.parentloop.counter }}_{{ forloop.counter }}">
                                         {{ item.label }}
                                         {% if item.url_name %}
                                           <small class="text-muted">({{ item.url_name }})</small>

@@ -11,6 +11,7 @@ from .permission_map import (
     required_permission,
 )
 from .permissions import (
+    attach_cp_nav_grants,
     has_cp_operation,
     has_portal_access,
     has_nav_url_access,
@@ -53,6 +54,8 @@ class CPPermissionMiddleware:
         # Only enforce for authenticated users (login_required handles others).
         user = getattr(request, "user", None)
         if user and getattr(user, "is_authenticated", False):
+            # Cache granted menu URL names for this request (sidebar + URL gates).
+            attach_cp_nav_grants(user)
             if not getattr(user, "is_superuser", False):
                 # Consumer / customer portal users: do not apply staff CP gates
                 if not getattr(user, "is_staff", False):

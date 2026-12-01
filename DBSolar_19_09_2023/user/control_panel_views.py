@@ -609,8 +609,13 @@ def _control_panel_permissions_impl(request):
                 if request.POST.get(key) == "on":
                     desired_perms.add(f"{m.name}:{op}")
 
-        # Parse desired submodules (nav items) from POST
-        desired_nav_keys = {ni.key for ni in nav_items if request.POST.get(f"nav_{ni.key}") == "on"}
+        # Parse desired submodules (nav items) from POST.
+        # Prefer multi-value `nav_keys` (stable with dotted keys). Fall back to legacy nav_<key>=on.
+        posted_nav_keys = set(request.POST.getlist("nav_keys"))
+        if not posted_nav_keys:
+            posted_nav_keys = {ni.key for ni in nav_items if request.POST.get(f"nav_{ni.key}") == "on"}
+        valid_nav_key_set = {ni.key for ni in nav_items}
+        desired_nav_keys = {k for k in posted_nav_keys if k in valid_nav_key_set}
 
         # IMPORTANT:
         # Portal access must be controlled ONLY by the Portal Access checkboxes.
@@ -657,22 +662,15 @@ def _control_panel_permissions_impl(request):
                                         defaults={"granted": True, "granted_by": request.user},
                                     )
 
-                    # Submodule/page (nav) grants
+                    # Submodule/page (nav) grants — ALWAYS exact-sync to checked boxes.
+                    # Unchecked menus must be revoked so staff login matches Control Panel.
                     for ni in nav_items:
-                        if overwrite:
-                            granted = ni.key in desired_nav_keys
-                            CPUserNavAccess.objects.update_or_create(
-                                user=u,
-                                nav_item=ni,
-                                defaults={"granted": granted, "granted_by": request.user},
-                            )
-                        else:
-                            if ni.key in desired_nav_keys:
-                                CPUserNavAccess.objects.update_or_create(
-                                    user=u,
-                                    nav_item=ni,
-                                    defaults={"granted": True, "granted_by": request.user},
-                                )
+                        granted = ni.key in desired_nav_keys
+                        CPUserNavAccess.objects.update_or_create(
+                            user=u,
+                            nav_item=ni,
+                            defaults={"granted": granted, "granted_by": request.user},
+                        )
         except Exception as exc:
             logger.exception("Control Panel permissions save failed for targets=%s", selected_targets)
             messages.error(request, f"Failed to save permissions: {exc}")

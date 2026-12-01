@@ -88,7 +88,7 @@ def has_url_permission_filter(user, url_name: str):
 
     For staff: only registered CP menu URLs with an explicit grant show.
     Unregistered url_names must NOT open menus for all staff (deny).
-    Middleware still uses has_nav_url_access for non-menu page access.
+    Uses per-request grant cache from middleware when available.
     """
     try:
         if not user or not getattr(user, "is_authenticated", False):
@@ -103,6 +103,10 @@ def has_url_permission_filter(user, url_name: str):
         # Staff menus: deny anything not in the CP nav registry
         if not is_registered_menu_url(url_name):
             return False
+        # Prefer exact grant set attached for this request
+        cached = getattr(user, "_cp_granted_url_names", None)
+        if cached is not None:
+            return url_name in cached
         return has_nav_url_access(user, url_name)
     except Exception:
         return False

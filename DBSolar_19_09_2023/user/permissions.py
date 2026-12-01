@@ -103,6 +103,30 @@ def has_cp_module_view(user, module_name: str) -> bool:
     return has_cp_operation(user, module_name, "view")
 
 
+def attach_cp_nav_grants(user) -> frozenset:
+    """
+    Load granted CP nav url_names once per request and cache on the user.
+    Empty frozenset means staff has no menu grants (deny-all for registered menus).
+    """
+    if not user or isinstance(user, AnonymousUser) or not getattr(user, "is_authenticated", False):
+        return frozenset()
+    cached = getattr(user, "_cp_granted_url_names", None)
+    if cached is not None:
+        return cached
+    if getattr(user, "is_superuser", False) or not getattr(user, "is_staff", False):
+        # Superuser / consumer: marker None means "do not use grant set"
+        user._cp_granted_url_names = None
+        return frozenset()
+    urls = CPUserNavAccess.objects.filter(
+        user_id=user.id,
+        granted=True,
+        nav_item__is_active=True,
+    ).values_list("nav_item__url_name", flat=True)
+    granted = frozenset(u for u in urls if u)
+    user._cp_granted_url_names = granted
+    return granted
+
+
 def has_nav_url_access(user, url_name: str) -> bool:
     """
     Per-page/submodule access check against Control Panel nav grants.
@@ -130,14 +154,18 @@ def has_nav_url_access(user, url_name: str) -> bool:
     if url_name == "main_project_dashboard":
         return True
 
-    nav_ids = list(
-        CPNavItem.objects.filter(url_name=url_name, is_active=True).values_list("id", flat=True)
+    registered = (
+        url_name in DASHBOARD_SUBMODULE_URL_NAMES or url_name in _registered_menu_url_names()
     )
-
-    # Dashboard landings and all other registered CP menu URLs need a grant
-    if url_name in DASHBOARD_SUBMODULE_URL_NAMES or url_name in _registered_menu_url_names():
+    if registered:
+        # Prefer per-request grant cache (attached by middleware)
+        cached = getattr(user, "_cp_granted_url_names", None)
+        if cached is not None:
+            return url_name in cached
+        nav_ids = list(
+            CPNavItem.objects.filter(url_name=url_name, is_active=True).values_list("id", flat=True)
+        )
         if not nav_ids:
-            # Menu exists in registry but no DB row / no grant yet → hide for staff
             return False
         return CPUserNavAccess.objects.filter(
             user=user,
