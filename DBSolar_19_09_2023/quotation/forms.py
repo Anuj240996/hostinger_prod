@@ -511,11 +511,12 @@ class QuotationForm(forms.ModelForm):
         initial='Residential'
     )
 
-    # NEW: Title field as radio buttons
+    # Title (Mr/Ms) — required only for Residential (see clean())
     title = forms.ChoiceField(
         choices=TITLE_CHOICES,
         widget=forms.RadioSelect(attrs={'class': 'form-check-input'}),
-        initial='Mr'
+        initial='Mr',
+        required=False,
     )
 
     # CHANGED: Now ModelChoiceField for plant capacity
@@ -902,6 +903,16 @@ class QuotationForm(forms.ModelForm):
         survey = cleaned.get('survey')
         if lead and survey and survey.lead_id != lead.id:
             self.add_error('survey', 'Select a survey that belongs to the chosen lead.')
+
+        # Mr/Ms title applies only to Residential consumers.
+        consumer_type = (cleaned.get('consumer_type') or '').strip()
+        title = (cleaned.get('title') or '').strip()
+        if consumer_type == 'Residential':
+            if not title:
+                self.add_error('title', 'This field is required.')
+        else:
+            cleaned['title'] = ''
+
         # Lead is optional: consumer_name is filled from lead when selected, otherwise set in the view.
         return cleaned
 
