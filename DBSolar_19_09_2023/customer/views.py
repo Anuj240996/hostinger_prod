@@ -2518,19 +2518,21 @@ from customer.mobile_app_links import (
 def _compute_project_status_from_result(project_type, result):
     """
     Project Status from customer_result flags, gated by consumer.project_type:
-    - Rooftop: solar_panel, inverter, net_meter, mseb, inspection_report
     - Water Pump: solar_panel, solar_pump, inspection_report, controller
+    - All other types (RoofTop, Ground Mount PV, Street Light, Hi-Mas, Other,
+      blank/unknown): solar_panel, inverter, net_meter, mseb, inspection_report
     """
     if not result:
         return 'Pending'
 
-    pt = (project_type or '').strip().lower().replace('_', ' ')
-    if 'water' in pt and 'pump' in pt:
+    # Normalize "RoofTop", "Roof Top", "Ground Mount PV", "Water_Pump", etc.
+    pt = ''.join(ch for ch in (project_type or '').strip().lower() if ch.isalnum())
+
+    if 'waterpump' in pt:
         fields = ('solar_panel', 'solar_pump', 'inspection_report', 'controller')
-    elif 'rooftop' in pt:
-        fields = ('solar_panel', 'inverter', 'net_meter', 'mseb', 'inspection_report')
     else:
-        return 'Pending'
+        # RoofTop / Ground Mount PV / Street Light / Hi-Mas / Other / empty
+        fields = ('solar_panel', 'inverter', 'net_meter', 'mseb', 'inspection_report')
 
     if all(bool(getattr(result, field, False)) for field in fields):
         return 'Completed'
