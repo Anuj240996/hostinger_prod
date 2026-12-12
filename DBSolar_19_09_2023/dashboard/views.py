@@ -17,6 +17,27 @@ from django.utils import timezone
 from django.urls import reverse
 
 
+def _dept_staff_queryset(department: str):
+    """
+    Same staff filter used by Admin/Stockist/Finance/Maintenance tables:
+    Admin group (2), active users, named profiles only.
+    """
+    return (
+        User.objects.filter(
+            groups=2,
+            profile__department=department,
+            is_active=True,
+        ).exclude(Q(first_name='') | Q(last_name=''))
+    )
+
+
+def _dept_staff_counts():
+    return {
+        'totalAdmin': _dept_staff_queryset('Administration').count(),
+        'totalStockist': _dept_staff_queryset('Stockist').count(),
+        'totalFinance': _dept_staff_queryset('Finance').count(),
+        'totalEngineers': _dept_staff_queryset('Engineers').count(),
+    }
 
 
 # Create your views here.
@@ -68,18 +89,14 @@ def Allstaff(request):
 @login_required(login_url='user-login')
 @allowed_users(allowed_roles=['Admin'])
 def Administration(request):
-    # customer = User.objects.filter(groups=2, profile__department='Administration')
-    customer = User.objects.filter(groups=2, profile__department='Administration', is_active=True).exclude(Q(first_name='') | Q(last_name=''))
+    customer = _dept_staff_queryset('Administration')
     customer_count = customer.count()
     product = Product.objects.all()
     product_count = product.count()
     order = Order.objects.all()
     order_count = order.count()
     profile = Profile.objects.all()
-    totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
+    dept_counts = _dept_staff_counts()
     count1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).count()
     notification1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).order_by('-created_at')
 
@@ -90,11 +107,8 @@ def Administration(request):
         'customer_count': customer_count,
         'product_count': product_count,
         'order_count': order_count,
-        'totalAdmin': totalAdmin,
-        'totalStockist': totalStockist,
-        'totalFinance': totalFinance,
-        'totalEngineers': totalEngineers,
         'notification1': notification1,
+        **dept_counts,
     }
     return render(request, 'dashboard/Administration.html', context)
 
@@ -112,14 +126,7 @@ def index1(request):
     order = Order.objects.all()
     order_count = order.count()
     profile = Profile.objects.all()
-    # totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').count()
-    # totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').count()
-    # totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').count()
-    # totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').count()
-    totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').exclude(Q(customer__first_name='') | Q(customer__last_name='')).count()
+    dept_counts = _dept_staff_counts()
     count1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).count()
     notification1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).order_by('-created_at')
 
@@ -130,11 +137,8 @@ def index1(request):
         'customer_count': customer_count,
         'product_count': product_count,
         'order_count': order_count,
-        'totalAdmin': totalAdmin,
-        'totalStockist': totalStockist,
-        'totalFinance': totalFinance,
-        'totalEngineers': totalEngineers,
         'notification1': notification1,
+        **dept_counts,
     }
     return render(request, 'dashboard/index1.html', context)
 
@@ -349,27 +353,14 @@ def dashboard_staff(request):
 @login_required(login_url='user-login')
 @allowed_users(allowed_roles=['Admin'])
 def stockist(request):
-    customer = User.objects.filter(groups=2, profile__department='Stockist', is_active=True)
-
+    customer = _dept_staff_queryset('Stockist')
     customer_count = customer.count()
     product = Product.objects.all()
     product_count = product.count()
     order = Order.objects.all()
     order_count = order.count()
     profile = Profile.objects.all()
-    # totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').count()
-    # totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').count()
-    # totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').count()
-    # totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').count()
-
-    totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
+    dept_counts = _dept_staff_counts()
 
     count1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).count()
     notification1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).order_by('-created_at')
@@ -381,11 +372,8 @@ def stockist(request):
         'customer_count': customer_count,
         'product_count': product_count,
         'order_count': order_count,
-        'totalAdmin': totalAdmin,
-        'totalStockist': totalStockist,
-        'totalFinance': totalFinance,
-        'totalEngineers': totalEngineers,
         'notification1': notification1,
+        **dept_counts,
     }
     return render(request, 'dashboard/stockist.html', context)
 
@@ -393,26 +381,14 @@ def stockist(request):
 @login_required(login_url='user-login')
 @allowed_users(allowed_roles=['Admin'])
 def finance(request):
-    customer = User.objects.filter(groups=2, profile__department='Finance', is_active=True)
+    customer = _dept_staff_queryset('Finance')
     customer_count = customer.count()
     product = Product.objects.all()
     product_count = product.count()
     order = Order.objects.all()
     order_count = order.count()
     profile = Profile.objects.all()
-    # totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').count()
-    # totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').count()
-    # totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').count()
-    # totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').count()
-
-    totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
+    dept_counts = _dept_staff_counts()
 
     count1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).count()
     notification1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).order_by('-created_at')
@@ -424,11 +400,8 @@ def finance(request):
         'customer_count': customer_count,
         'product_count': product_count,
         'order_count': order_count,
-        'totalAdmin': totalAdmin,
-        'totalStockist': totalStockist,
-        'totalFinance': totalFinance,
-        'totalEngineers': totalEngineers,
         'notification1': notification1,
+        **dept_counts,
     }
     return render(request, 'dashboard/finance.html', context)
 
@@ -436,25 +409,14 @@ def finance(request):
 @login_required(login_url='user-login')
 @allowed_users(allowed_roles=['Admin'])
 def engineers(request):
-    customer = User.objects.filter(groups=2, profile__department='Engineers', is_active=True)
+    customer = _dept_staff_queryset('Engineers')
     customer_count = customer.count()
     product = Product.objects.all()
     product_count = product.count()
     order = Order.objects.all()
     order_count = order.count()
     profile = Profile.objects.all()
-    # totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').count()
-    # totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').count()
-    # totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').count()
-    # totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').count()
-    totalAdmin = Profile.objects.filter(customer__is_active=True, department='Administration').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalStockist = Profile.objects.filter(customer__is_active=True, department='Stockist').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalFinance = Profile.objects.filter(customer__is_active=True, department='Finance').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
-    totalEngineers = Profile.objects.filter(customer__is_active=True, department='Engineers').exclude(
-        Q(customer__first_name='') | Q(customer__last_name='')).count()
+    dept_counts = _dept_staff_counts()
 
     count1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).count()
     notification1 = staff_Notification.objects.filter(staff_id=request.user.id, status=False).order_by('-created_at')
@@ -466,11 +428,8 @@ def engineers(request):
         'customer_count': customer_count,
         'product_count': product_count,
         'order_count': order_count,
-        'totalAdmin': totalAdmin,
-        'totalStockist': totalStockist,
-        'totalFinance': totalFinance,
-        'totalEngineers': totalEngineers,
         'notification1': notification1,
+        **dept_counts,
     }
     return render(request, 'dashboard/engineers.html', context)
 
