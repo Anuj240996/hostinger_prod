@@ -11,6 +11,15 @@ def get_item(dictionary, key):
     return dictionary.get(key, '')
 
 
+@register.filter(name='strip_db_prefix')
+def strip_db_prefix(value):
+    """Remove a leading DB_ from staff usernames for display only."""
+    text = '' if value is None else str(value)
+    if text.upper().startswith('DB_'):
+        return text[3:]
+    return text
+
+
 def _profile_for_user_or_profile(profile_or_user):
     if profile_or_user is None:
         return None

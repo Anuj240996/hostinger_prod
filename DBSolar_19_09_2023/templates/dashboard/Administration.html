@@ -1,5 +1,6 @@
 
 {% extends 'partials/base.html' %}
+{% load custom_filters %}
 {% block title %}Administration Page{% endblock %}
 
 
@@ -29,7 +30,7 @@
                 <tr>
                     <td>{{ forloop.counter }}</td>
                     <td>DB_{{ customer.id }}</td>
-                    <td>{{ customer.username }}</td>
+                    <td>{{ customer.username|strip_db_prefix }}</td>
                     <td>{{ customer.first_name }} {{ customer.last_name }}</td>
                     <td>{{ customer.profile.workphone }}</td>
                     <td>{{ customer.email }}</td>
