@@ -44,6 +44,43 @@ def now_ist():
     """Return current time in Indian Standard Time (Asia/Kolkata). Use this when saving timestamps."""
     return timezone.localtime(timezone.now())
 
+
+def _resync_complaint_history_sequence():
+    """Keep complaint history id sequence ahead of existing rows after imports."""
+    from django.db import connection
+
+    if connection.vendor != "postgresql":
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_get_serial_sequence('firereport_firetequesthistory', 'id')"
+        )
+        row = cursor.fetchone()
+        seq_name = row[0] if row else None
+        if not seq_name:
+            return
+        cursor.execute("SELECT COALESCE(MAX(id), 0) FROM firereport_firetequesthistory")
+        max_id = cursor.fetchone()[0] or 0
+        if max_id > 0:
+            cursor.execute("SELECT setval(%s, %s, true)", [seq_name, max_id])
+        else:
+            cursor.execute("SELECT setval(%s, 1, false)", [seq_name])
+
+
+def _create_complaint_history(**payload):
+    """Insert complaint history, retrying once if the id sequence is behind."""
+    from django.db import IntegrityError, transaction
+
+    try:
+        with transaction.atomic():
+            return Firetequesthistory.objects.create(**payload)
+    except IntegrityError as exc:
+        if "duplicate key" not in str(exc).lower() and "pkey" not in str(exc).lower():
+            raise
+        _resync_complaint_history_sequence()
+        with transaction.atomic():
+            return Firetequesthistory.objects.create(**payload)
+
 # Create your views here.
 
 from django.contrib.auth.forms import UserCreationForm
@@ -2820,7 +2857,11 @@ def viewRequestDetails(request, pid):
             try:
                 mutation_denied = _complaint_action_access_error(request, firereport)
                 if mutation_denied:
-                    return mutation_denied
+                    messages.error(
+                        request,
+                        "Only the assigned engineer or an administrator can update this complaint.",
+                    )
+                    return redirect('firereport-viewRequestDetails', pid=pid)
 
                 status = (request.POST['status'] or '').strip()
                 remark = (request.POST['remark'] or '').strip()
@@ -2849,39 +2890,42 @@ def viewRequestDetails(request, pid):
                 if len(remark) > 250:
                     remark = remark[:250]
 
-                firereport.Status = status
-                firereport.UpdationDate = now_ist()
+                from django.db import transaction
 
-                if status == "In Progress":
-                    firereport.progress_date = now_ist()
-                elif status == "Work in Progress":
-                    firereport.working_date = now_ist()
-                elif status == "Request Completed":
-                    firereport.complete_date = now_ist()
+                with transaction.atomic():
+                    firereport.Status = status
+                    firereport.UpdationDate = now_ist()
 
-                firereport.save()
+                    if status == "In Progress":
+                        firereport.progress_date = now_ist()
+                    elif status == "Work in Progress":
+                        firereport.working_date = now_ist()
+                    elif status == "Request Completed":
+                        firereport.complete_date = now_ist()
 
-                # Prevent accidental double-submit duplicate history rows.
-                last_history = Firetequesthistory.objects.filter(
-                    firereport=firereport
-                ).order_by('-postingDate').first()
-                should_create_history = True
-                if last_history:
-                    if (
-                        (last_history.status or '').strip() == status.strip()
-                        and (last_history.remark or '').strip() == remark.strip()
-                        and last_history.AssignBy == request.user.id
-                    ):
-                        should_create_history = False
+                    firereport.save()
 
-                if should_create_history:
-                    Firetequesthistory.objects.create(
-                        firereport=firereport,
-                        status=status,
-                        remark=remark,
-                        AssignTo=firereport.AssignTo,
-                        AssignBy=request.user.id
-                    )
+                    # Prevent accidental double-submit duplicate history rows.
+                    last_history = Firetequesthistory.objects.filter(
+                        firereport=firereport
+                    ).order_by('-postingDate').first()
+                    should_create_history = True
+                    if last_history:
+                        if (
+                            (last_history.status or '').strip() == status.strip()
+                            and (last_history.remark or '').strip() == remark.strip()
+                            and last_history.AssignBy == request.user.id
+                        ):
+                            should_create_history = False
+
+                    if should_create_history:
+                        _create_complaint_history(
+                            firereport=firereport,
+                            status=status,
+                            remark=remark,
+                            AssignTo=firereport.AssignTo,
+                            AssignBy=request.user.id,
+                        )
 
                 if status == "Request Completed":
                     request.session.pop(f"complaint_action_otp_verified_{pid}", None)
