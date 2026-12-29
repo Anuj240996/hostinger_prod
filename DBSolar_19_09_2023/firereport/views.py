@@ -32,7 +32,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, HRFlowable
 try:
     from detect_barcodes.models import BarcodeImage, InverterImage
 except Exception:
@@ -1394,6 +1394,15 @@ def serviceReportPdf(request, pid):
         fontSize=10,
         alignment=2,
     )
+    report_heading = ParagraphStyle(
+        "reportHeading",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=14,
+        alignment=1,
+        spaceBefore=0,
+        spaceAfter=0,
+    )
 
     elements = []
 
@@ -1416,7 +1425,6 @@ def serviceReportPdf(request, pid):
             logo = ""
 
     company_block = Paragraph(
-        "SERVICE REPORT FORM<br/>"
         "<font size='18'><b>HERAMB INDUSTRIES</b></font><br/>"
         "<font size='10'><b>Sales - On-Grid / Off-Grid Solar</b></font><br/>"
         "<b>REGD ADDRESS :</b> Bhagya Bangla, Block No. 2, Opp - Sant Eknamth Mandir,<br/>"
@@ -1427,16 +1435,17 @@ def serviceReportPdf(request, pid):
     header_data = [[logo, company_block, Paragraph(f"SRV/{req.id}", srv_style)]]
     header_table = Table(header_data, colWidths=[90, 367, 80])
     header_table.setStyle(TableStyle([
-        ("BOX", (0, 0), (-1, -1), 1.2, colors.black),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("ALIGN", (0, 0), (0, 0), "CENTER"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 8),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-        ("TOPPADDING", (0, 0), (-1, -1), 8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
     elements.append(header_table)
-    elements.append(Spacer(1, 10))
+    elements.append(HRFlowable(width="100%", thickness=1, color=colors.black, spaceBefore=4, spaceAfter=8))
+    elements.append(Paragraph("Service Report", report_heading))
+    elements.append(Spacer(1, 8))
 
     def section_table(title, rows, col_widths=(140, 145, 140, 112)):
         elements.append(Paragraph(title, section))
