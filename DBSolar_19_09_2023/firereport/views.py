@@ -1490,12 +1490,35 @@ def serviceReportPdf(request, pid):
         ("Service Message", req.Message, "Report Time", report.report_time),
     ])
 
-    plant_capacity_val = f"{report.plant_capacity} kW" if report.plant_capacity else "-"
-    load_sanction_val = f"{report.load_sanction} kW" if report.load_sanction else "-"
-    solar_capacity_val = f"{report.solar_module_capacity} kW" if report.solar_module_capacity else "-"
-    inverter_capacity_val = f"{report.inverter_capacity} kW" if report.inverter_capacity else "-"
-    solar_qty_val = f"{report.solar_module_quantity} Nos." if report.solar_module_quantity else "-"
-    inverter_qty_val = f"{report.inverter_quantity} Nos." if report.inverter_quantity else "-"
+    def _fmt_unit(value, unit):
+        text = "" if value is None else str(value).strip()
+        if not text or text == "-":
+            return "-"
+        if unit.lower() in text.lower():
+            return text
+        return f"{text} {unit}"
+
+    def _fmt_capacity(value):
+        text = "" if value is None else str(value).strip()
+        if not text:
+            return "-"
+        # Saved values already look like "590 kW (6 Nos.)"; do not append another kW.
+        lower = text.lower()
+        if lower.endswith(") kw"):
+            text = text[:-3].rstrip()
+        if "kw" in text.lower():
+            return text
+        return f"{text} kW"
+
+    def _fmt_slash_unit(values, unit):
+        return " / ".join(_fmt_unit(v, unit) for v in values)
+
+    plant_capacity_val = _fmt_capacity(report.plant_capacity) if report.plant_capacity else "-"
+    load_sanction_val = _fmt_capacity(report.load_sanction) if report.load_sanction else "-"
+    solar_capacity_val = _fmt_capacity(report.solar_module_capacity)
+    inverter_capacity_val = _fmt_capacity(report.inverter_capacity)
+    solar_qty_val = _fmt_unit(report.solar_module_quantity, "Nos.")
+    inverter_qty_val = _fmt_unit(report.inverter_quantity, "Nos.")
 
     section_table("Project Details", [
         ("Plant Capacity", plant_capacity_val, "Load Sanction", load_sanction_val),
@@ -1507,13 +1530,19 @@ def serviceReportPdf(request, pid):
 
     is_single_phase = (report.phase_type or '').lower() == 'single'
     if is_single_phase:
-        ac_voltage_val = report.ac_voltage_rn or '-'
-        ac_current_val = report.ac_current_r or '-'
+        ac_voltage_val = _fmt_unit(report.ac_voltage_rn, "V")
+        ac_current_val = _fmt_unit(report.ac_current_r, "Amp")
         ac_voltage_label = "Voltage"
         ac_current_label = "Current"
     else:
-        ac_voltage_val = f"{report.ac_voltage_rn or '-'} / {report.ac_voltage_yn or '-'} / {report.ac_voltage_bn or '-'}"
-        ac_current_val = f"{report.ac_current_r or '-'} / {report.ac_current_y or '-'} / {report.ac_current_b or '-'}"
+        ac_voltage_val = _fmt_slash_unit(
+            [report.ac_voltage_rn, report.ac_voltage_yn, report.ac_voltage_bn],
+            "V",
+        )
+        ac_current_val = _fmt_slash_unit(
+            [report.ac_current_r, report.ac_current_y, report.ac_current_b],
+            "Amp",
+        )
         ac_voltage_label = "Voltage RN/YN/BN"
         ac_current_label = "Current R/Y/B"
 
@@ -1530,7 +1559,12 @@ def serviceReportPdf(request, pid):
     elements.append(Paragraph("DC Side Details", section))
     dc_data = [["MPPT", "String", "Voltage", "Current"]]
     for row in dc_rows:
-        dc_data.append([row.get("mppt") or "-", row.get("string") or "-", row.get("voltage") or "-", row.get("current") or "-"])
+        dc_data.append([
+            row.get("mppt") or "-",
+            _fmt_unit(row.get("string"), "Nos."),
+            _fmt_unit(row.get("voltage"), "V"),
+            _fmt_unit(row.get("current"), "Amp"),
+        ])
     dc_table = Table(dc_data, colWidths=[120, 120, 120, 177])
     dc_table.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.8, colors.black),
@@ -1544,7 +1578,11 @@ def serviceReportPdf(request, pid):
     section_header_value_table(
         "ACDB Box",
         ["PN", "NE", "PE"],
-        [report.acdb_pn or "-", report.acdb_ne or "-", report.acdb_pn2 or "-"],
+        [
+            _fmt_unit(report.acdb_pn, "V"),
+            _fmt_unit(report.acdb_ne, "V"),
+            _fmt_unit(report.acdb_pn2, "V"),
+        ],
         [179, 179, 179],
     )
 
@@ -1552,8 +1590,8 @@ def serviceReportPdf(request, pid):
         "Generation",
         ["Today", "Yearly"],
         [
-            f"{report.generation_today} Unit" if report.generation_today else "-",
-            f"{report.generation_yearly} Unit" if report.generation_yearly else "-",
+            _fmt_unit(report.generation_today, "kWh"),
+            _fmt_unit(report.generation_yearly, "kWh"),
         ],
         [268, 269],
     )
@@ -1562,9 +1600,9 @@ def serviceReportPdf(request, pid):
         "Import & Export Details",
         ["Import", "Export", "Generation Meter"],
         [
-            f"{report.import_units} Unit" if report.import_units else "-",
-            f"{report.export_units} Unit" if report.export_units else "-",
-            f"{report.meter_generation_units} Unit" if report.meter_generation_units else "-",
+            _fmt_unit(report.import_units, "kWh"),
+            _fmt_unit(report.export_units, "kWh"),
+            _fmt_unit(report.meter_generation_units, "kWh"),
         ],
         [179, 179, 179],
     )
