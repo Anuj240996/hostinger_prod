@@ -54,7 +54,7 @@ RUN SECRET_KEY=build-collectstatic-only DEBUG=False \
 RUN sed -i 's/\r$//' /app/entrypoint.sh || true; \
     chmod +x /app/entrypoint.sh || true; \
     ls -la /app/entrypoint.sh /app/gunicorn_wsgi.py /app/fix_startup_migrations.py || true; \
-    echo "Build includes entrypoint auto-v8 service-report-units-20261229c"
+    echo "Build includes entrypoint auto-v8 service-report-layout-20261229d"
 
 EXPOSE 8000
 

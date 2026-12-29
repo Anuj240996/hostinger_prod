@@ -32,7 +32,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, HRFlowable
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, HRFlowable, KeepTogether
 try:
     from detect_barcodes.models import BarcodeImage, InverterImage
 except Exception:
@@ -1369,10 +1369,10 @@ def serviceReportPdf(request, pid):
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        leftMargin=24,
-        rightMargin=24,
+        leftMargin=26,
+        rightMargin=26,
         topMargin=24,
-        bottomMargin=24,
+        bottomMargin=26,
     )
     styles = getSampleStyleSheet()
     normal = styles["Normal"]
@@ -1432,22 +1432,34 @@ def serviceReportPdf(request, pid):
         "<b>EMAIL :</b> herambasd1@gmail.com , <b>GSTIN/UIN :</b> 27AIPPD9639R1Z6",
         letterhead,
     )
-    header_data = [[logo, company_block, Paragraph(f"SRV/{req.id}", srv_style)]]
-    header_table = Table(header_data, colWidths=[90, 367, 80])
+    report_date_text = ""
+    if report.report_date:
+        try:
+            report_date_text = report.report_date.strftime("%d/%m/%Y")
+        except Exception:
+            report_date_text = str(report.report_date)
+    srv_block = Paragraph(
+        f"SRV/{req.id}" + (f"<br/>{report_date_text}" if report_date_text else ""),
+        srv_style,
+    )
+    header_data = [[logo, company_block, srv_block]]
+    header_table = Table(header_data, colWidths=[88, 365, 90])
     header_table.setStyle(TableStyle([
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("VALIGN", (0, 0), (1, 0), "MIDDLE"),
+        ("VALIGN", (2, 0), (2, 0), "BOTTOM"),
         ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("ALIGN", (2, 0), (2, 0), "RIGHT"),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
         ("RIGHTPADDING", (0, 0), (-1, -1), 4),
         ("TOPPADDING", (0, 0), (-1, -1), 2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]))
     elements.append(header_table)
-    elements.append(HRFlowable(width="100%", thickness=1, color=colors.black, spaceBefore=4, spaceAfter=8))
+    elements.append(HRFlowable(width="100%", thickness=1, color=colors.black, spaceBefore=3, spaceAfter=6))
     elements.append(Paragraph("Service Report", report_heading))
-    elements.append(Spacer(1, 8))
+    elements.append(Spacer(1, 6))
 
-    def section_table(title, rows, col_widths=(140, 145, 140, 112)):
+    def section_table(title, rows, col_widths=(140, 146, 140, 117)):
         elements.append(Paragraph(title, section))
         data = []
         for r in rows:
@@ -1460,11 +1472,11 @@ def serviceReportPdf(request, pid):
             ("BACKGROUND", (0, 0), (-1, -1), colors.white),
             ("LEFTPADDING", (0, 0), (-1, -1), 5),
             ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
         ]))
         elements.append(t)
-        elements.append(Spacer(1, 8))
+        elements.append(Spacer(1, 5))
 
     def section_header_value_table(title, headers, values, col_widths):
         elements.append(Paragraph(title, section))
@@ -1478,11 +1490,11 @@ def serviceReportPdf(request, pid):
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("LEFTPADDING", (0, 0), (-1, -1), 5),
             ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
         ]))
         elements.append(t)
-        elements.append(Spacer(1, 8))
+        elements.append(Spacer(1, 5))
 
     section_table("Consumer Details", [
         ("Consumer Name", req.FullName, "Phone", req.MobileNumber),
@@ -1546,9 +1558,12 @@ def serviceReportPdf(request, pid):
         ac_voltage_label = "Voltage RN/YN/BN"
         ac_current_label = "Current R/Y/B"
 
-    section_table("AC Side Details", [
-        (ac_voltage_label, ac_voltage_val, ac_current_label, ac_current_val),
-    ])
+    section_header_value_table(
+        "AC Side Details",
+        [ac_voltage_label, ac_current_label],
+        [ac_voltage_val, ac_current_val],
+        [271, 272],
+    )
 
     try:
         dc_rows = json.loads(report.dc_rows_json) if report.dc_rows_json else []
@@ -1565,15 +1580,17 @@ def serviceReportPdf(request, pid):
             _fmt_unit(row.get("voltage"), "V"),
             _fmt_unit(row.get("current"), "Amp"),
         ])
-    dc_table = Table(dc_data, colWidths=[120, 120, 120, 177])
+    dc_table = Table(dc_data, colWidths=[135, 136, 136, 136])
     dc_table.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.8, colors.black),
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e9ecef")),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ]))
     elements.append(dc_table)
-    elements.append(Spacer(1, 8))
+    elements.append(Spacer(1, 5))
 
     section_header_value_table(
         "ACDB Box",
@@ -1583,7 +1600,7 @@ def serviceReportPdf(request, pid):
             _fmt_unit(report.acdb_ne, "V"),
             _fmt_unit(report.acdb_pn2, "V"),
         ],
-        [179, 179, 179],
+        [181, 181, 181],
     )
 
     section_header_value_table(
@@ -1593,7 +1610,7 @@ def serviceReportPdf(request, pid):
             _fmt_unit(report.generation_today, "kWh"),
             _fmt_unit(report.generation_yearly, "kWh"),
         ],
-        [268, 269],
+        [271, 272],
     )
 
     section_header_value_table(
@@ -1604,7 +1621,7 @@ def serviceReportPdf(request, pid):
             _fmt_unit(report.export_units, "kWh"),
             _fmt_unit(report.meter_generation_units, "kWh"),
         ],
-        [179, 179, 179],
+        [181, 181, 181],
     )
 
     elements.append(Paragraph("Remarks", section))
@@ -1612,20 +1629,87 @@ def serviceReportPdf(request, pid):
     remarks_data = [[Paragraph("<b>Selected Remarks</b>", normal)]]
     for rem in remarks:
         remarks_data.append([Paragraph(f"- {rem}", normal)])
-    remarks_table = Table(remarks_data, colWidths=[537])
+    remarks_table = Table(remarks_data, colWidths=[543])
     remarks_table.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.8, colors.black),
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e9ecef")),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ]))
     elements.append(remarks_table)
-    elements.append(Spacer(1, 8))
+    elements.append(Spacer(1, 4))
 
-    section_table("Signatures", [
-        ("Consumer Sign Name", report.consumer_sign_name, "Engineer Sign Name", report.engg_sign_name),
-        ("Engineer ID", report.engg_id, "Sign Date", report.engg_sign_date),
-    ])
+    sign_center = ParagraphStyle(
+        "signCenter",
+        parent=normal,
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        alignment=1,
+        leading=12,
+    )
+    sign_name = ParagraphStyle(
+        "signName",
+        parent=normal,
+        fontName="Helvetica",
+        fontSize=8,
+        alignment=1,
+        leading=10,
+    )
 
-    doc.build(elements)
+    sign_path = None
+    for candidate in (
+        os.path.join(settings.BASE_DIR, "static", "images", "sign.jpeg"),
+        os.path.join(settings.BASE_DIR, "static", "images", "sign.jpg"),
+        os.path.join(settings.BASE_DIR, "static", "images", "sign.png"),
+    ):
+        if os.path.exists(candidate):
+            sign_path = candidate
+            break
+    company_sign = ""
+    if sign_path:
+        try:
+            company_sign = Image(sign_path, width=108, height=48)
+        except Exception:
+            company_sign = ""
+
+    consumer_label = Paragraph("Consumer Sign", sign_center)
+    engg_label = Paragraph("Engg Sign", sign_center)
+    company_label = Paragraph("For Heramb Industries", sign_center)
+    seal_label = Paragraph("Seal &amp; Sign", sign_center)
+    consumer_name = Paragraph(str(report.consumer_sign_name or req.FullName or "&nbsp;"), sign_name)
+    engg_name = Paragraph(str(report.engg_sign_name or "&nbsp;"), sign_name)
+
+    sign_table = Table(
+        [
+            ["", "", company_label],
+            ["", "", company_sign],
+            [consumer_label, engg_label, seal_label],
+            [consumer_name, engg_name, ""],
+        ],
+        colWidths=[181, 181, 181],
+        rowHeights=[14, 50, 16, 12],
+    )
+    sign_table.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, 1), "BOTTOM"),
+        ("VALIGN", (0, 2), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 1),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+    ]))
+    elements.append(Spacer(1, 14))
+    elements.append(KeepTogether([sign_table]))
+
+    def _draw_page_border(canvas, _doc):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.black)
+        canvas.setLineWidth(1.2)
+        inset = 14
+        canvas.rect(inset, inset, A4[0] - (inset * 2), A4[1] - (inset * 2), stroke=1, fill=0)
+        canvas.restoreState()
+
+    doc.build(elements, onFirstPage=_draw_page_border, onLaterPages=_draw_page_border)
     pdf = buffer.getvalue()
     buffer.close()
     response = HttpResponse(pdf, content_type='application/pdf')
