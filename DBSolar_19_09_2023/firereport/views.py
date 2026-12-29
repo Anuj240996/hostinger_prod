@@ -1378,36 +1378,65 @@ def serviceReportPdf(request, pid):
     normal = styles["Normal"]
     normal.fontName = "Helvetica"
     normal.fontSize = 9
-    heading = ParagraphStyle("heading", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=12, alignment=1)
     section = ParagraphStyle("section", parent=normal, fontName="Helvetica-Bold", fontSize=10, textColor=colors.HexColor("#1f4e79"))
+    letterhead = ParagraphStyle(
+        "letterhead",
+        parent=normal,
+        fontName="Helvetica",
+        fontSize=8,
+        leading=11,
+        alignment=1,
+    )
+    srv_style = ParagraphStyle(
+        "srvNo",
+        parent=normal,
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        alignment=2,
+    )
 
     elements = []
 
-    company_name = getattr(settings, "COMPANY_NAME", "DB Solar")
-    company_address = getattr(settings, "COMPANY_ADDRESS", "Company Address")
-    logo_path = os.path.join(settings.BASE_DIR, "static", "images", "db_logo_200.png")
+    # Same company letterhead as the sale delivery challan.
+    logo_path = None
+    for candidate in (
+        os.path.join(settings.BASE_DIR, "static", "images", "dblogo200.png"),
+        os.path.join(settings.BASE_DIR, "static", "images", "db_logo_200.png"),
+        os.path.join(getattr(settings, "STATIC_ROOT", "") or "", "images", "dblogo200.png"),
+    ):
+        if candidate and os.path.exists(candidate):
+            logo_path = candidate
+            break
 
     logo = ""
-    if os.path.exists(logo_path):
+    if logo_path:
         try:
-            logo = Image(logo_path, width=42, height=42)
+            logo = Image(logo_path, width=78, height=78)
         except Exception:
             logo = ""
 
-    header_data = [[logo, Paragraph(f"<b>{company_name}</b><br/>{company_address}", normal), Paragraph(f"<b>SRV/{req.id}</b>", normal)]]
-    header_table = Table(header_data, colWidths=[52, 395, 90])
+    company_block = Paragraph(
+        "SERVICE REPORT FORM<br/>"
+        "<font size='18'><b>HERAMB INDUSTRIES</b></font><br/>"
+        "<font size='10'><b>Sales - On-Grid / Off-Grid Solar</b></font><br/>"
+        "<b>REGD ADDRESS :</b> Bhagya Bangla, Block No. 2, Opp - Sant Eknamth Mandir,<br/>"
+        "New Osmanpura, Chh.Sambhaji Nagar. Maharashtra, 431001<br/>"
+        "<b>EMAIL :</b> herambasd1@gmail.com , <b>GSTIN/UIN :</b> 27AIPPD9639R1Z6",
+        letterhead,
+    )
+    header_data = [[logo, company_block, Paragraph(f"SRV/{req.id}", srv_style)]]
+    header_table = Table(header_data, colWidths=[90, 367, 80])
     header_table.setStyle(TableStyle([
-        ("BOX", (0, 0), (-1, -1), 1, colors.black),
+        ("BOX", (0, 0), (-1, -1), 1.2, colors.black),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 6),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
     ]))
     elements.append(header_table)
-    elements.append(Spacer(1, 8))
-    elements.append(Paragraph("SERVICE REPORT FORM", heading))
-    elements.append(Spacer(1, 8))
+    elements.append(Spacer(1, 10))
 
     def section_table(title, rows, col_widths=(140, 145, 140, 112)):
         elements.append(Paragraph(title, section))
